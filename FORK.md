@@ -25,7 +25,7 @@ Nothing shows which window records, so a match played in the other one is lost w
   the rest, except the manual links while some are being edited there: those edits stay, and with them the
   list they were made on. A Save there reads the list again.
 - **One reload and one refresh at a time.** A reload that fails is tried again at the next look, then at
-  growing intervals of up to half a minute. A refresh waits for the one before it, and reloads that arrive
+  growing intervals of up to about half a minute. A refresh waits for the one before it, and reloads that arrive
   while one waits share it.
 - **The start of a match sends no signal.** An unfinished match shows nowhere; the other windows reload when
   it ends.
