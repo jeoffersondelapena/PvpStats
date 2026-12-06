@@ -38,6 +38,8 @@ public sealed class SimWindow : IDisposable {
 
     public void End(SimMatch match, bool refresh = true) {
         match.Completed = true;
+        // as the plugin's cache does: a reload meanwhile left a copy of the unfinished match in the list
+        Shown = [.. Shown.Where(m => m.Id != match.Id), match];
         Matches.Update(match);
         _stamps.Bump();
         if(refresh) {

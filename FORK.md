@@ -74,3 +74,9 @@ dotnet test PvpStats.Tests
 
 `tools/TwoWindows` runs one such stand-in per process, for a run under Wine with several processes at once.
 `tools/switch_to_fork.py` puts the fork in the official build's place on a Mac, with every game window closed.
+
+## Keeping up with upstream
+
+The `upstream-sync` workflow rebases `patches` onto upstream's `master`, runs the tests above, builds on a Mac
+and publishes the build under its commit. A rebase that conflicts, or a test that fails, stops it there and
+leaves the branch alone.

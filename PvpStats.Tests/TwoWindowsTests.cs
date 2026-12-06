@@ -151,4 +151,58 @@ public sealed class TwoWindowsTests : IDisposable {
         a.Bookmark(new SimMatch { Id = LiteDB.ObjectId.NewObjectId() }, true);
         Assert.Empty(a.Shown);
     }
+
+    [Fact]
+    public void Matches_played_in_both_windows_at_the_same_time_are_both_kept_and_shown_in_both() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var inA = a.Begin();
+        var inB = b.Begin();
+        Ticks(3, a, b);
+        b.End(inB);
+        Ticks(3, a, b);
+        Assert.Equal("B1", a.Summary());
+        a.End(inA);
+        Ticks(3, a, b);
+        Assert.Equal("A1,B1", a.Summary());
+        Assert.Equal("A1,B1", b.Summary());
+        Assert.True(a.Stored(inA.Id).Completed);
+        Assert.True(b.Stored(inB.Id).Completed);
+    }
+
+    [Fact]
+    public void A_reload_during_a_match_here_does_not_lose_that_match_when_it_ends() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var mine = a.Begin();
+        b.Play();
+        b.Play();
+        Ticks(3, a, b);
+        Assert.Equal(1, a.Reloads);
+        Assert.Equal("B1,B2", a.Summary());
+        a.End(mine);
+        Assert.Equal("A1,B1,B2", a.Summary());
+        Assert.Single(a.Shown, m => m.Id == mine.Id);
+        Ticks(3, a, b);
+        Assert.Equal("A1,B1,B2", b.Summary());
+    }
+
+    [Fact]
+    public void Matches_ending_in_the_same_moment_in_both_windows_are_both_kept() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var inA = a.Begin();
+        var inB = b.Begin();
+        using var go = new ManualResetEventSlim();
+        var endA = new Thread(() => { go.Wait(); a.End(inA); });
+        var endB = new Thread(() => { go.Wait(); b.End(inB); });
+        endA.Start();
+        endB.Start();
+        go.Set();
+        endA.Join();
+        endB.Join();
+        Ticks(4, a, b);
+        Assert.Equal("A1,B1", a.Summary());
+        Assert.Equal("A1,B1", b.Summary());
+    }
 }
