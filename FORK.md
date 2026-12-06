@@ -21,8 +21,11 @@ Nothing shows which window records, so a match played in the other one is lost w
   look, or after five looks of steady change (`Fork/SyncGate.cs`), the window reads its match lists and player
   links from the database again and refreshes its three trackers in full. The refresh is full because matches
   compare by id: an edit to a match already shown would otherwise be skipped.
-- **What the reload leaves alone.** It saves no settings, and it does not refresh the settings window while
-  that is open, so a manual link being typed is not reset.
+- **What the reload leaves alone.** It saves no settings. The settings window's link lists are refreshed with
+  the rest, except while links are being edited there: those edits stay, and with them the list they were
+  made on.
+- **One reload and one refresh at a time.** A reload that fails is tried again at the next look, and a second
+  refresh waits for the first.
 - **The start of a match sends no signal.** An unfinished match shows nowhere; the other windows reload when
   it ends.
 - **A closing window leaves its file.** Removing it would hide a write made just before closing. Files not
@@ -31,11 +34,16 @@ Nothing shows which window records, so a match played in the other one is lost w
   written with `MatchCacheService.UpdateFields` (`Fork/MatchFields.cs`): the stored match is read, the named
   fields are set and it is written back, in one transaction. A window whose copy of a match is old, such as
   an open detail window, can then no longer undo what another window stored in other fields. Whole matches
-  are still written by the window that plays them, at the start and the end, and by the debug-only full edit.
+  are still written by the window that plays them, at the start and the end, by the checks the plugin runs
+  when it starts (they change something only after an upgrade or for a damaged match), and by the debug-only
+  full edit.
+- **The match list in memory is never changed once handed out.** A change makes a new list, so a refresh
+  reading the old one is not disturbed.
 - **Link lists are replaced in one transaction**, so two windows logging in together cannot double them.
-- **Stopping.** Unloading waits up to a second and a half for a data task in the middle of a database call,
-  and a database that still fails to close does not cut the rest of the unload short.
-- **Opening a match over IPC** is queued like the plugin's own, since it reads the timeline from the database.
+- **Stopping.** Unloading waits up to a second for a refresh the sync started and up to a second and a half
+  for the data queue to empty; a database that still fails to close does not cut the rest of the unload short.
+- **Opening a match's details** over IPC or from a Records tab is queued like the match list's own, since it
+  reads the timeline from the database.
 - **Settings save.** A save that fails because another window has the settings file open is logged and left
   to the next save.
 - **Name.** The plugin list and the launcher window say "PvP Tracker (fork)".
@@ -47,7 +55,10 @@ Nothing shows which window records, so a match played in the other one is lost w
 - Settings are one file and each window keeps its own copy in memory. The window that saves last wins, which
   in practice is the one closed last, and a setting changed in one window reaches the other only at its next
   start.
-- The same field of the same match edited in two windows: the later write wins.
+- The same field of the same match edited in two windows: the later write wins. A detail window keeps the
+  copy of the match it was opened with, so tags set later in another window do not show there, and setting
+  tags there replaces them.
+- Links edited in the settings window while another window saves its own links: the later save wins.
 
 ## Tests
 

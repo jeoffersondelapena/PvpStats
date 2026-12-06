@@ -1,5 +1,6 @@
 using LiteDB;
 using System;
+using System.Collections.Generic;
 
 namespace PvpStats.Fork;
 
@@ -10,6 +11,31 @@ internal static class MatchFields {
             var property = typeof(T).GetProperty(field) ?? from.GetType().GetProperty(field)
                 ?? throw new ArgumentException($"No property {field} on {from.GetType().Name}.", nameof(fields));
             property.SetValue(to, property.GetValue(from));
+        }
+    }
+
+    internal static void Write<T>(ILiteDatabase database, string table, IEnumerable<T> matches, Func<T, BsonValue> id, params string[] fields) {
+        InOneGo(database, () => {
+            var documents = database.GetCollection(table);
+            foreach(var match in matches) {
+                var stored = documents.FindById(id(match));
+                if(stored != null) {
+                    Merge(stored, database.Mapper.ToDocument(match), fields);
+                    documents.Update(stored);
+                }
+            }
+        });
+    }
+
+    // one transaction: in shared mode no other game window gets in between its steps
+    internal static void InOneGo(ILiteDatabase database, Action steps) {
+        database.BeginTrans();
+        try {
+            steps();
+            database.Commit();
+        } catch {
+            database.Rollback();
+            throw;
         }
     }
 

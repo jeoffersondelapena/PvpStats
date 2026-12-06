@@ -13,7 +13,7 @@ internal sealed class SyncLoop {
     private int _looking;
     private volatile bool _stopped;
     private volatile bool _queued;
-    private bool _due;
+    private volatile bool _due;
 
     internal SyncLoop(Func<bool> othersChanged, Action settle, Action queueReload, Action<Exception> failed, SyncGate? gate = null) {
         _othersChanged = othersChanged;
@@ -56,6 +56,11 @@ internal sealed class SyncLoop {
     }
 
     internal void ReloadDone() {
+        _queued = false;
+    }
+
+    internal void ReloadFailed() {
+        _due = true;
         _queued = false;
     }
 

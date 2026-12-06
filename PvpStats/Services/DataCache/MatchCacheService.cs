@@ -53,7 +53,9 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     }
 
     private void ClearCache() {
-        _matches = [];
+        lock(_gate) {
+            _matches = [];
+        }
     }
 
     private void RebuildCache() {
@@ -66,7 +68,7 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     internal async Task AddMatch(T match) {
         if(CachingEnabled) {
             lock(_gate) {
-                _matches.Add(match);
+                _matches = [.. _matches, match];
             }
         }
         await AddToStorage(match);
@@ -89,11 +91,13 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
         await UpdateManyToStorage(matches);
     }
 
-    // under the lock: a reload swapping the list between the removal and the add left the match in twice
+    // a new list each time: a refresh may be reading the one it was handed
     private void Replace(T match) {
         lock(_gate) {
-            if(_matches.RemoveAll(x => x.Id == match.Id) > 0) {
-                _matches.Add(match);
+            var next = new List<T>(_matches);
+            if(next.RemoveAll(x => x.Id == match.Id) > 0) {
+                next.Add(match);
+                _matches = next;
             }
         }
     }
