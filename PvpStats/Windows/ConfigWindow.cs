@@ -23,6 +23,7 @@ internal class ConfigWindow : Window {
     private List<PlayerAliasLink> AutoLinks { get; set; } = new();
     private string _loadedLinks = "";
     private Tuple<List<PlayerAliasLink>, List<PlayerAliasLink>>? _pending;
+    private readonly object _pendingGate = new();
     protected SemaphoreSlim RefreshLock { get; init; } = new SemaphoreSlim(1);
 
     private float _saveOpacity = 0f;
@@ -44,12 +45,22 @@ internal class ConfigWindow : Window {
 
     // another game window wrote while this one is open: the lists wait here for Draw, the thread that edits them
     private void TakePending() {
+        if(_pending == null) {
+            return;
+        }
+        bool untouched;
+        try {
+            untouched = Signature([_newManualLink]) == Signature([new()]) && Signature(ManualLinks) == _loadedLinks;
+        } catch(InvalidOperationException) {
+            // a save is changing the list this frame
+            return;
+        }
         var pending = Interlocked.Exchange(ref _pending, null);
         if(pending == null) {
             return;
         }
         AutoLinks = pending.Item2;
-        if(Signature([_newManualLink]) == Signature([new()]) && Signature(ManualLinks) == _loadedLinks) {
+        if(untouched) {
             ManualLinks = pending.Item1;
             _loadedLinks = Signature(pending.Item1);
         }
@@ -57,21 +68,24 @@ internal class ConfigWindow : Window {
 
     internal async Task Refresh(bool keepEdits = false) {
         List<PlayerAliasLink> flattenedList = new();
-        foreach(var playerLink in _plugin.PlayerLinksService.ManualPlayerLinksCache) {
-            foreach(var linkedAlias in playerLink.LinkedAliases) {
-                flattenedList.Add(new() {
-                    CurrentAlias = playerLink.CurrentAlias,
-                    IsUnlink = playerLink.IsUnlink,
-                    LinkedAliases = [linkedAlias]
-                });
+        List<PlayerAliasLink> autoLinks;
+        // one lock for both kinds: lists staged from before a save must not land after the save's own refresh
+        lock(_pendingGate) {
+            foreach(var playerLink in _plugin.PlayerLinksService.ManualPlayerLinksCache) {
+                foreach(var linkedAlias in playerLink.LinkedAliases) {
+                    flattenedList.Add(new() {
+                        CurrentAlias = playerLink.CurrentAlias,
+                        IsUnlink = playerLink.IsUnlink,
+                        LinkedAliases = [linkedAlias]
+                    });
+                }
             }
+            autoLinks = _plugin.PlayerLinksService.AutoPlayerLinksCache.OrderBy(x => x.CurrentAlias).ToList();
+            _pending = keepEdits ? Tuple.Create(flattenedList, autoLinks) : null;
         }
-        var autoLinks = _plugin.PlayerLinksService.AutoPlayerLinksCache.OrderBy(x => x.CurrentAlias).ToList();
         if(keepEdits) {
-            _pending = Tuple.Create(flattenedList, autoLinks);
             return;
         }
-        _pending = null;
         _newManualLink = new();
         try {
             await RefreshLock.WaitAsync();
@@ -522,8 +536,14 @@ internal class ConfigWindow : Window {
                     ManualLinks.Add(_newManualLink);
                 }
 
+                var saved = Signature(ManualLinks);
                 await _plugin.PlayerLinksService.SaveManualLinksCache(ManualLinks);
-                await Refresh();
+                // typed on while it saved: the list stays, and counts as edited
+                if(Signature(ManualLinks) == saved) {
+                    await Refresh();
+                } else {
+                    _loadedLinks = saved;
+                }
                 if(_plugin.Configuration.EnablePlayerLinking && _plugin.Configuration.EnableManualPlayerLinking) {
                     _ = _plugin.WindowManager.RefreshAll(true);
                 }
