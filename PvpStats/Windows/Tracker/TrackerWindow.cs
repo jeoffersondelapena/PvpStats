@@ -46,7 +46,7 @@ internal abstract class TrackerWindow<T> : Window where T : PvpMatch {
         Flags |= ImGuiWindowFlags.NoScrollbar;
     }
 
-    public virtual async Task Refresh(bool fullRefresh = false) {
+    public virtual async Task Refresh(bool fullRefresh = false, bool saveFilters = true) {
         Stopwatch s0 = new();
         s0.Start();
 
@@ -72,7 +72,7 @@ internal abstract class TrackerWindow<T> : Window where T : PvpMatch {
             });
 
             await Task.WhenAll([
-                Task.Run(SaveFilters),
+                saveFilters ? Task.Run(SaveFilters) : Task.CompletedTask,
                 .. refreshTasks.Select(x => x.Result),
             ]);
         } catch {

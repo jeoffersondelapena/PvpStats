@@ -1,4 +1,5 @@
 ﻿using LiteDB;
+using PvpStats.Fork;
 using PvpStats.Types.Match;
 using PvpStats.Types.Match.Timeline;
 using PvpStats.Types.Player;
@@ -75,7 +76,12 @@ internal class StorageService {
     }
 
     public void Dispose() {
-        Database.Dispose();
+        try {
+            Database.Dispose();
+        } catch(Exception e) {
+            // shared mode: a call still running on another thread owns the mutex
+            _plugin.Log.Warning(e, "The match database was closed while a call was running.");
+        }
     }
     internal ILiteCollection<CrystallineConflictMatch> GetCCMatches() {
         return Database.GetCollection<CrystallineConflictMatch>(CCTable);
@@ -83,7 +89,7 @@ internal class StorageService {
 
     internal async Task AddCCMatch(CrystallineConflictMatch match) {
         LogUpdate(match.Id.ToString());
-        await WriteToDatabase(() => GetCCMatches().Insert(match));
+        await WriteToDatabase(() => GetCCMatches().Insert(match), quiet: true);
     }
 
     internal async Task AddCCMatches(IEnumerable<CrystallineConflictMatch> matches) {
@@ -107,7 +113,7 @@ internal class StorageService {
 
     internal async Task AddFLMatch(FrontlineMatch match) {
         LogUpdate(match.Id.ToString());
-        await WriteToDatabase(() => GetFLMatches().Insert(match));
+        await WriteToDatabase(() => GetFLMatches().Insert(match), quiet: true);
     }
 
     internal async Task AddFLMatches(IEnumerable<FrontlineMatch> matches) {
@@ -131,7 +137,7 @@ internal class StorageService {
 
     internal async Task AddRWMatch(RivalWingsMatch match) {
         LogUpdate(match.Id.ToString());
-        await WriteToDatabase(() => GetRWMatches().Insert(match));
+        await WriteToDatabase(() => GetRWMatches().Insert(match), quiet: true);
     }
 
     internal async Task AddRWMatches(IEnumerable<RivalWingsMatch> matches) {
@@ -150,7 +156,7 @@ internal class StorageService {
 
     internal async Task AddCCTimeline(CrystallineConflictMatchTimeline timeline) {
         LogUpdate(timeline.Id.ToString());
-        await WriteToDatabase(() => GetCCTimelines().Insert(timeline));
+        await WriteToDatabase(() => GetCCTimelines().Insert(timeline), quiet: true);
     }
 
     internal async Task UpdateCCTimeline(CrystallineConflictMatchTimeline timeline) {
@@ -164,7 +170,7 @@ internal class StorageService {
 
     internal async Task AddFLTimeline(FrontlineMatchTimeline timeline) {
         LogUpdate(timeline.Id.ToString());
-        await WriteToDatabase(() => GetFLTimelines().Insert(timeline));
+        await WriteToDatabase(() => GetFLTimelines().Insert(timeline), quiet: true);
     }
 
     internal async Task UpdateFLTimeline(FrontlineMatchTimeline timeline) {
@@ -178,7 +184,7 @@ internal class StorageService {
 
     internal async Task AddRWTimeline(RivalWingsMatchTimeline timeline) {
         LogUpdate(timeline.Id.ToString());
-        await WriteToDatabase(() => GetRWTimelines().Insert(timeline));
+        await WriteToDatabase(() => GetRWTimelines().Insert(timeline), quiet: true);
     }
 
     internal async Task UpdateRWTimeline(RivalWingsMatchTimeline timeline) {
@@ -197,8 +203,10 @@ internal class StorageService {
 
     internal async Task SetAutoLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        _plugin.Storage.GetAutoLinks().DeleteAll();
-        await WriteToDatabase(() => GetAutoLinks().Insert(links.Where(x => x.Id != null)));
+        await WriteToDatabase(() => InOneGo(() => {
+            GetAutoLinks().DeleteAll();
+            GetAutoLinks().Insert(links.Where(x => x.Id != null));
+        }));
     }
 
     internal ILiteCollection<PlayerAliasLink> GetManualLinks() {
@@ -207,9 +215,48 @@ internal class StorageService {
 
     internal async Task SetManualLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        //kind of hacky
-        GetManualLinks().DeleteAll();
-        await WriteToDatabase(() => GetManualLinks().Insert(links.Where(x => x.Id != null)));
+        await WriteToDatabase(() => InOneGo(() => {
+            GetManualLinks().DeleteAll();
+            GetManualLinks().Insert(links.Where(x => x.Id != null));
+        }));
+    }
+
+    internal Task UpdateCCFields(IEnumerable<CrystallineConflictMatch> matches, string[] fields) {
+        return UpdateFields(CCTable, matches, fields);
+    }
+
+    internal Task UpdateFLFields(IEnumerable<FrontlineMatch> matches, string[] fields) {
+        return UpdateFields(FLTable, matches, fields);
+    }
+
+    internal Task UpdateRWFields(IEnumerable<RivalWingsMatch> matches, string[] fields) {
+        return UpdateFields(RWTable, matches, fields);
+    }
+
+    private async Task UpdateFields<T>(string table, IEnumerable<T> matches, string[] fields) where T : PvpMatch {
+        LogUpdate(null, matches.Count());
+        await WriteToDatabase(() => InOneGo(() => {
+            var documents = Database.GetCollection(table);
+            foreach(var match in matches) {
+                var stored = documents.FindById(match.Id);
+                if(stored != null) {
+                    MatchFields.Merge(stored, BsonMapper.Global.ToDocument(match), fields);
+                    documents.Update(stored);
+                }
+            }
+        }));
+    }
+
+    // one transaction: in shared mode no other game window gets in between its steps
+    private bool InOneGo(Action steps) {
+        Database.BeginTrans();
+        try {
+            steps();
+            return Database.Commit();
+        } catch {
+            Database.Rollback();
+            throw;
+        }
     }
 
     private void LogUpdate(string? id = null, int count = 0) {
@@ -220,11 +267,14 @@ internal class StorageService {
             writeMethod?.Name, $"{callingMethod?.DeclaringType?.ToString() ?? ""}.{callingMethod?.Name ?? ""}", id != null ? $"ID: {id}" : "", count != 0 ? $"Count: {count}" : ""));
     }
 
-    private async Task WriteToDatabase(Func<object> action) {
+    // quiet: an unfinished match shows nowhere, so its start is not worth a reload in the other windows
+    private async Task WriteToDatabase(Func<object> action, bool quiet = false) {
         try {
             await _dbLock.WaitAsync();
             action.Invoke();
-            _plugin.Sync?.Wrote();
+            if(!quiet) {
+                _plugin.Sync?.Wrote();
+            }
         } finally {
             _dbLock.Release();
         }

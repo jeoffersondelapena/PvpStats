@@ -11,6 +11,8 @@
 		<!-- the plugin targets Windows and Dalamud; the fork's own logic is compiled here from its source -->
 		<Compile Include="..\PvpStats\Fork\WindowStamps.cs" Link="WindowStamps.cs" />
 		<Compile Include="..\PvpStats\Fork\SyncGate.cs" Link="SyncGate.cs" />
+		<Compile Include="..\PvpStats\Fork\SyncLoop.cs" Link="SyncLoop.cs" />
+		<Compile Include="..\PvpStats\Fork\MatchFields.cs" Link="MatchFields.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -99,7 +99,7 @@ internal class FrontlineRecords : MatchRecords<FrontlineMatch> {
                         var bhVEvent = timeline.SelfBattleHigh.FirstOrDefault(x => x.Count >= 100);
                         var bhVTime = bhVEvent?.Timestamp - match.MatchStartTime ?? TimeSpan.MaxValue;
                         match.BattleHighVTime = bhVTime;
-                        _ = Plugin.FLCache.UpdateMatch(match);
+                        _ = Plugin.FLCache.UpdateFields(match, nameof(FrontlineMatch.BattleHighVTime));
                     }
                 }
                 if(match.BattleHighVTime != null && match.BattleHighVTime != TimeSpan.MaxValue) {
@@ -139,7 +139,7 @@ internal class FrontlineRecords : MatchRecords<FrontlineMatch> {
 
                         match.BattleHighSpike = biggestSpike;
                         match.BattleHighSpikeTime = biggestSpikeTime;
-                        _ = Plugin.FLCache.UpdateMatch(match);
+                        _ = Plugin.FLCache.UpdateFields(match, nameof(FrontlineMatch.BattleHighSpike), nameof(FrontlineMatch.BattleHighSpikeTime));
                     }
                 }
                 if(match.BattleHighSpike != null && match.BattleHighSpike != 0) {
@@ -179,7 +179,7 @@ internal class FrontlineRecords : MatchRecords<FrontlineMatch> {
                         }
                         match.MomentaryPointAdvantage = biggestAdvantage;
                         match.MomentaryPointDeficit = biggestDeficit;
-                        _ = Plugin.FLCache.UpdateMatch(match);
+                        _ = Plugin.FLCache.UpdateFields(match, nameof(FrontlineMatch.MomentaryPointAdvantage), nameof(FrontlineMatch.MomentaryPointDeficit));
                     }
                 }
                 if(match.MomentaryPointAdvantage != null && match.MomentaryPointAdvantage != int.MinValue) {

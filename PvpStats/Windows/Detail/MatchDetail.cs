@@ -73,7 +73,7 @@ internal abstract class MatchDetail<T> : Window where T : PvpMatch {
                 if(ImGui.Button($"{FontAwesomeIcon.Star.ToIconString()}##--FavoriteMatch")) {
                     Match.IsBookmarked = !Match.IsBookmarked;
                     Plugin.DataQueue.QueueDataOperation(async () => {
-                        await Cache.UpdateMatch(Match);
+                        await Cache.UpdateFields(Match, nameof(PvpMatch.IsBookmarked));
                     });
                 }
             }

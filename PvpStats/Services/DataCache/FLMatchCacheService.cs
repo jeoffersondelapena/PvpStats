@@ -24,6 +24,10 @@ internal class FLMatchCacheService : MatchCacheService<FrontlineMatch> {
         await Plugin.Storage.UpdateFLMatches(matches);
     }
 
+    protected override async Task UpdateFieldsToStorage(IEnumerable<FrontlineMatch> matches, string[] fields) {
+        await Plugin.Storage.UpdateFLFields(matches, fields);
+    }
+
     internal override FrontlineMatchTimeline? GetTimeline(FrontlineMatch match) {
         if(match.TimelineId == null) return null;
         return Plugin.Storage.GetFLTimelines().Query().Where(x => x.Id.Equals(match.TimelineId)).FirstOrDefault();
