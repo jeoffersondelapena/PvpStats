@@ -203,10 +203,13 @@ internal class StorageService {
 
     internal async Task SetAutoLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        await WriteToDatabase(() => InOneGo(() => {
-            GetAutoLinks().DeleteAll();
-            GetAutoLinks().Insert(links.Where(x => x.Id != null));
-        }));
+        await WriteToDatabase(() => {
+            MatchFields.InOneGo(Database, () => {
+                GetAutoLinks().DeleteAll();
+                GetAutoLinks().Insert(links.Where(x => x.Id != null));
+            });
+            return true;
+        });
     }
 
     internal ILiteCollection<PlayerAliasLink> GetManualLinks() {
@@ -215,10 +218,13 @@ internal class StorageService {
 
     internal async Task SetManualLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        await WriteToDatabase(() => InOneGo(() => {
-            GetManualLinks().DeleteAll();
-            GetManualLinks().Insert(links.Where(x => x.Id != null));
-        }));
+        await WriteToDatabase(() => {
+            MatchFields.InOneGo(Database, () => {
+                GetManualLinks().DeleteAll();
+                GetManualLinks().Insert(links.Where(x => x.Id != null));
+            });
+            return true;
+        });
     }
 
     internal Task UpdateCCFields(IEnumerable<CrystallineConflictMatch> matches, string[] fields) {
@@ -235,28 +241,10 @@ internal class StorageService {
 
     private async Task UpdateFields<T>(string table, IEnumerable<T> matches, string[] fields) where T : PvpMatch {
         LogUpdate(null, matches.Count());
-        await WriteToDatabase(() => InOneGo(() => {
-            var documents = Database.GetCollection(table);
-            foreach(var match in matches) {
-                var stored = documents.FindById(match.Id);
-                if(stored != null) {
-                    MatchFields.Merge(stored, BsonMapper.Global.ToDocument(match), fields);
-                    documents.Update(stored);
-                }
-            }
-        }));
-    }
-
-    // one transaction: in shared mode no other game window gets in between its steps
-    private bool InOneGo(Action steps) {
-        Database.BeginTrans();
-        try {
-            steps();
-            return Database.Commit();
-        } catch {
-            Database.Rollback();
-            throw;
-        }
+        await WriteToDatabase(() => {
+            MatchFields.Write(Database, table, matches, match => match.Id, fields);
+            return true;
+        });
     }
 
     private void LogUpdate(string? id = null, int count = 0) {

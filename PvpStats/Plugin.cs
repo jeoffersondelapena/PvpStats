@@ -212,7 +212,7 @@ public sealed class Plugin : IDalamudPlugin {
         WindowManager?.Dispose();
         Ipc?.Dispose();
         if(DataQueue != null) {
-            SpinWait.SpinUntil(() => !DataQueue.Active, 1500);
+            SpinWait.SpinUntil(() => !DataQueue.Active && DataQueue.Count == 0, 1500);
         }
         Storage?.Dispose();
         DataQueue?.Dispose();

@@ -99,4 +99,17 @@ public class SyncLoopTests {
         Assert.Equal(1, _queued);
         Assert.Equal(2, _settled);
     }
+
+    [Fact]
+    public void A_reload_that_failed_is_queued_again_at_the_next_look() {
+        var loop = Loop();
+        Looks(loop, true, false);
+        Assert.Equal(1, _queued);
+        loop.ReloadFailed();
+        Looks(loop, false);
+        Assert.Equal(2, _queued);
+        loop.ReloadDone();
+        Looks(loop, false, false);
+        Assert.Equal(2, _queued);
+    }
 }

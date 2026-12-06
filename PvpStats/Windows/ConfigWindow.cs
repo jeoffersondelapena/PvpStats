@@ -21,6 +21,7 @@ internal class ConfigWindow : Window {
     private string[] _linksVerbCombo = new[] { "IS", "IS NOT" };
     private List<PlayerAliasLink> ManualLinks { get; set; } = new();
     private List<PlayerAliasLink> AutoLinks { get; set; } = new();
+    private string _loadedLinks = "";
     protected SemaphoreSlim RefreshLock { get; init; } = new SemaphoreSlim(1);
 
     private float _saveOpacity = 0f;
@@ -36,7 +37,15 @@ internal class ConfigWindow : Window {
         //_plugin.DataQueue.QueueDataOperation(Refresh);
     }
 
-    internal async Task Refresh() {
+    private static string Signature(IEnumerable<PlayerAliasLink> links) {
+        return string.Join(";", links.Select(x => $"{x.CurrentAlias?.FullName}|{x.IsUnlink}|{string.Join(",", x.LinkedAliases.Select(y => y?.FullName))}"));
+    }
+
+    internal async Task Refresh(bool keepEdits = false) {
+        // another game window wrote: links being edited here stay, and with them the list they were made on
+        if(keepEdits && (Signature([_newManualLink]) != Signature([new()]) || Signature(ManualLinks) != _loadedLinks)) {
+            return;
+        }
         _newManualLink = new();
         List<PlayerAliasLink> flattenedList = new();
         foreach(var playerLink in _plugin.PlayerLinksService.ManualPlayerLinksCache) {
@@ -51,6 +60,7 @@ internal class ConfigWindow : Window {
         try {
             await RefreshLock.WaitAsync();
             ManualLinks = flattenedList;
+            _loadedLinks = Signature(flattenedList);
             AutoLinks = _plugin.PlayerLinksService.AutoPlayerLinksCache.OrderBy(x => x.CurrentAlias).ToList();
         } finally {
             RefreshLock.Release();
@@ -59,7 +69,7 @@ internal class ConfigWindow : Window {
     }
 
     public override void OnOpen() {
-        _plugin.DataQueue.QueueDataOperation(Refresh);
+        _plugin.DataQueue.QueueDataOperation(() => Refresh());
         base.OnOpen();
     }
 

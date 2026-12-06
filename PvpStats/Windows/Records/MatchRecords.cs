@@ -84,7 +84,7 @@ internal abstract class MatchRecords<T> : Refreshable<T> where T : PvpMatch {
                             var buttonWidth = ImGui.GetStyle().FramePadding.X * 2 + ImGui.CalcTextSize(FontAwesomeIcon.Search.ToIconString()).X;
                             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (ImGui.GetColumnWidth() - buttonWidth) / 2f);
                             if(ImGui.Button($"{FontAwesomeIcon.Search.ToIconString()}##{match.GetHashCode()}--ViewDetails")) {
-                                Plugin.WindowManager.OpenMatchDetailsWindow(match);
+                                Plugin.DataQueue.QueueDataOperation(() => Plugin.WindowManager.OpenMatchDetailsWindow(match));
                             }
                             var x = ImGui.CalcItemWidth();
                         }

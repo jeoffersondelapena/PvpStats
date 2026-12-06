@@ -4,7 +4,7 @@ Run with every game window closed: Dalamud rewrites its settings file while it r
 
   switch_to_fork.py            make the switch (a backup is taken first)
   switch_to_fork.py --check    say what would change, change nothing
-  switch_to_fork.py --undo DIR put a backup folder's files back
+  switch_to_fork.py --undo DIR put Dalamud's settings and the official build back; matches stay as they are
 """
 import datetime, json, os, shutil, subprocess, sys, uuid
 
@@ -89,17 +89,13 @@ def backup():
 
 
 def undo(source):
-    for name, target in (("dalamudConfig.json", CONFIG), ("PvpStats.json", SETTINGS)):
-        if os.path.exists(os.path.join(source, name)):
-            shutil.copy2(os.path.join(source, name), target)
-    data = os.path.join(source, "pluginConfigs-PvpStats")
-    if os.path.isdir(data):
-        shutil.rmtree(DATA, ignore_errors=True)
-        shutil.copytree(data, DATA)
+    if os.path.exists(os.path.join(source, "dalamudConfig.json")):
+        shutil.copy2(os.path.join(source, "dalamudConfig.json"), CONFIG)
     official = os.path.join(source, "installedPlugins-PvpStats")
     if os.path.isdir(official) and not os.path.exists(OFFICIAL):
         shutil.move(official, OFFICIAL)
-    print(f"put back from {source}")
+    print(f"Dalamud's settings and the official build are back as they were. The match database was left alone;\n"
+          f"the copy from before the switch is in {os.path.join(source, 'pluginConfigs-PvpStats')}")
 
 
 def main(argv):

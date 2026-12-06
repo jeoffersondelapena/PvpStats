@@ -283,7 +283,7 @@ internal class WindowManager : IDisposable {
     // after another game window wrote: nothing being typed is reset, and no settings are saved over the other window's
     public async Task RefreshFromOtherWindow() {
         await Task.WhenAll(
-            ConfigWindow.IsOpen ? Task.CompletedTask : ConfigWindow.Refresh(),
+            ConfigWindow.Refresh(keepEdits: ConfigWindow.IsOpen),
             CCTrackerWindow.Refresh(true, false),
             FLTrackerWindow.Refresh(true, false),
             RWTrackerWindow.Refresh(true, false)

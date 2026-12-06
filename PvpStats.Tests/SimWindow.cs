@@ -64,6 +64,11 @@ public sealed class SimWindow : IDisposable {
         WriteFields(copy, nameof(SimMatch.Tags));
     }
 
+    public void Time(SimMatch copy, TimeSpan? fastest) {
+        copy.Fastest = fastest;
+        WriteFields(copy, nameof(SimMatch.Fastest));
+    }
+
     public void Bookmark(SimMatch copy, bool value) {
         copy.IsBookmarked = value;
         WriteFields(copy, nameof(SimMatch.IsBookmarked));
@@ -74,19 +79,7 @@ public sealed class SimWindow : IDisposable {
         if(cached != null && !ReferenceEquals(cached, copy)) {
             MatchFields.Copy(copy, cached, fields);
         }
-        _db.BeginTrans();
-        try {
-            var documents = _db.GetCollection(Table);
-            var stored = documents.FindById(copy.Id);
-            if(stored != null) {
-                MatchFields.Merge(stored, BsonMapper.Global.ToDocument(copy), fields);
-                documents.Update(stored);
-            }
-            _db.Commit();
-        } catch {
-            _db.Rollback();
-            throw;
-        }
+        MatchFields.Write(_db, Table, [copy], match => match.Id, fields);
         _stamps.Bump();
     }
 
@@ -117,4 +110,5 @@ public sealed class SimMatch {
     public bool IsBookmarked { get; set; }
     public string Tags { get; set; } = "";
     public int? Derived { get; set; }
+    public TimeSpan? Fastest { get; set; }
 }

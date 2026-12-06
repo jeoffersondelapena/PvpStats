@@ -44,4 +44,96 @@ public class MatchFieldsTests {
         Assert.Throws<ArgumentException>(() => MatchFields.Merge(stored, BsonMapper.Global.ToDocument(new SimMatch { Id = ObjectId.NewObjectId() }), field));
         Assert.Equal(id, stored["_id"]);
     }
+
+    private static LiteDatabase Shared(string folder)
+        => new(new ConnectionString { Filename = Path.Combine(folder, "data.db"), Connection = ConnectionType.Shared });
+
+    [Fact]
+    public void A_field_write_changes_the_stored_match_and_nothing_else_in_it() {
+        var folder = Directory.CreateTempSubdirectory("fields").FullName;
+        try {
+            using var db = Shared(folder);
+            var matches = db.GetCollection<SimMatch>("flmatch");
+            var match = new SimMatch { Id = ObjectId.NewObjectId(), Window = "A", Number = 1, Completed = true, Tags = "theirs" };
+            var other = new SimMatch { Id = ObjectId.NewObjectId(), Window = "A", Number = 2, Tags = "untouched" };
+            matches.Insert([match, other]);
+            var stale = new SimMatch { Id = match.Id, Window = "old", Number = 99, Tags = "stale", IsBookmarked = true, Fastest = TimeSpan.FromSeconds(83.5) };
+            MatchFields.Write(db, "flmatch", [stale], m => m.Id, nameof(SimMatch.IsBookmarked), nameof(SimMatch.Fastest));
+            var stored = matches.FindById(match.Id);
+            Assert.Equal(("A", 1, true, "theirs", true, TimeSpan.FromSeconds(83.5)), (stored.Window, stored.Number, stored.Completed, stored.Tags, stored.IsBookmarked, stored.Fastest));
+            var second = matches.FindById(other.Id);
+            Assert.Equal(("untouched", false, (TimeSpan?)null), (second.Tags, second.IsBookmarked, second.Fastest));
+            MatchFields.Write(db, "flmatch", [new SimMatch { Id = match.Id }], m => m.Id, nameof(SimMatch.Fastest));
+            Assert.Null(matches.FindById(match.Id).Fastest);
+            Assert.Equal(2, matches.Count());
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_match_that_is_not_stored_is_not_created_by_a_field_write() {
+        var folder = Directory.CreateTempSubdirectory("fields").FullName;
+        try {
+            using var db = Shared(folder);
+            MatchFields.Write(db, "flmatch", [new SimMatch { Id = ObjectId.NewObjectId(), IsBookmarked = true }], m => m.Id, nameof(SimMatch.IsBookmarked));
+            Assert.Equal(0, db.GetCollection<SimMatch>("flmatch").Count());
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_step_that_throws_undoes_the_steps_before_it_and_leaves_the_database_free() {
+        var folder = Directory.CreateTempSubdirectory("fields").FullName;
+        try {
+            using var db = Shared(folder);
+            var matches = db.GetCollection<SimMatch>("flmatch");
+            matches.Insert(new SimMatch { Id = ObjectId.NewObjectId(), Window = "A", Number = 1 });
+            Assert.Throws<InvalidOperationException>(() => MatchFields.InOneGo(db, () => {
+                matches.DeleteAll();
+                throw new InvalidOperationException("midway");
+            }));
+            Assert.Equal(1, matches.Count());
+            using var other = Shared(folder);
+            var fromElsewhere = Task.Run(() => other.GetCollection<SimMatch>("flmatch").Insert(new SimMatch { Id = ObjectId.NewObjectId(), Window = "B", Number = 1 }));
+            Assert.True(fromElsewhere.Wait(TimeSpan.FromSeconds(10)), "the database was still held after the failed steps");
+            Assert.Equal(2, matches.Count());
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void While_steps_run_in_one_go_a_write_from_elsewhere_waits_for_them() {
+        var folder = Directory.CreateTempSubdirectory("fields").FullName;
+        try {
+            using var db = Shared(folder);
+            using var other = Shared(folder);
+            var matches = db.GetCollection<SimMatch>("flmatch");
+            var id = ObjectId.NewObjectId();
+            matches.Insert(new SimMatch { Id = id, Window = "A", Number = 1, Tags = "before" });
+            using var inside = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            Task? fromElsewhere = null;
+            var holder = new Thread(() => MatchFields.InOneGo(db, () => {
+                var stored = matches.FindById(id);
+                inside.Set();
+                release.Wait();
+                stored.IsBookmarked = true;
+                matches.Update(stored);
+            }));
+            holder.Start();
+            Assert.True(inside.Wait(TimeSpan.FromSeconds(10)));
+            fromElsewhere = Task.Run(() => MatchFields.Write(other, "flmatch", [new SimMatch { Id = id, Tags = "after" }], m => m.Id, nameof(SimMatch.Tags)));
+            Assert.False(fromElsewhere.Wait(TimeSpan.FromMilliseconds(400)), "the other write got in between the steps");
+            release.Set();
+            holder.Join();
+            Assert.True(fromElsewhere.Wait(TimeSpan.FromSeconds(10)));
+            var end = matches.FindById(id);
+            Assert.Equal(("after", true), (end.Tags, end.IsBookmarked));
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
 }
