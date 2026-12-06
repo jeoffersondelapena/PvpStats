@@ -65,6 +65,7 @@ public sealed class Plugin : IDalamudPlugin {
     internal LocalizationService Localization { get; init; }
     internal IpcService Ipc { get; init; }
     internal StorageService Storage { get; init; }
+    internal WindowSyncService? Sync { get; init; }
     internal CCMatchCacheService CCCache { get; init; }
     internal FLMatchCacheService FLCache { get; init; }
     internal RWMatchCacheService RWCache { get; init; }
@@ -125,6 +126,7 @@ public sealed class Plugin : IDalamudPlugin {
 
             DataQueue = new();
             Ipc = new(this);
+            Sync = new(this, PluginInterface.GetPluginConfigDirectory());
             Storage = new(this, $"{PluginInterface.GetPluginConfigDirectory()}\\{DatabaseName}");
             CCCache = new(this);
             FLCache = new(this);
@@ -199,6 +201,7 @@ public sealed class Plugin : IDalamudPlugin {
         CommandManager.RemoveHandler(FLStatsCommandName);
         CommandManager.RemoveHandler(ConfigCommandName);
 
+        Sync?.Dispose();
         Functions?.Dispose();
         CCMatchManager?.Dispose();
         FLMatchManager?.Dispose();
@@ -305,6 +308,7 @@ public sealed class Plugin : IDalamudPlugin {
         await WindowManager.RefreshAll();
         Configuration.LastPluginVersion = currentVersion?.ToString() ?? "0.0.0.0";
         Configuration.Save();
-        Log2.Information("PvP Tracker initialized.");
+        Sync?.Start();
+        Log2.Information("PvP Tracker initialized (fork: the match database is shared between game windows).");
     }
 }

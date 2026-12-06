@@ -1,8 +1,8 @@
 {
   "Author": "SaMo",
-  "Name": "PvP Tracker",
-  "Punchline": "PvP match history and stats tracker.",
-  "Description": "Record, browse and filter your Crystalline Conflict, Frontline and Rival Wings match history, view match scoreboards and view aggregated statistics like win rate and average damage dealt per match.",
+  "Name": "PvP Tracker (fork)",
+  "Punchline": "PvP match history and stats tracker. Fork: records in every open game window.",
+  "Description": "Fork: every open game window records its matches, and each window shows the matches of all of them. Record, browse and filter your Crystalline Conflict, Frontline and Rival Wings match history, view match scoreboards and view aggregated statistics like win rate and average damage dealt per match.",
   "InternalName": "PvpStats",
   "RepoUrl": "https://github.com/wrath16/PvpStats",
   "ApplicableVersion": "any",

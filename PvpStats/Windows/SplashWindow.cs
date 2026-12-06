@@ -11,7 +11,7 @@ internal class SplashWindow : Window {
 
     private Plugin _plugin;
 
-    public SplashWindow(Plugin plugin) : base("PvP Tracker") {
+    public SplashWindow(Plugin plugin) : base("PvP Tracker (fork)###PvP Tracker") {
         _plugin = plugin;
         SizeConstraints = new WindowSizeConstraints {
             MinimumSize = new Vector2(185, 175),

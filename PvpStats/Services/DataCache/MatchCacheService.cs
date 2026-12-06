@@ -43,6 +43,12 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
         CachingEnabled = false;
     }
 
+    internal void Reload() {
+        if(CachingEnabled) {
+            RebuildCache();
+        }
+    }
+
     private void ClearCache() {
         _matches = [];
     }

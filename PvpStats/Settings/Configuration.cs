@@ -5,6 +5,7 @@ using PvpStats.Types.Display;
 using PvpStats.Types.Match;
 using PvpStats.Types.Player;
 using System;
+using System.IO;
 using System.Numerics;
 using System.Threading;
 
@@ -70,7 +71,12 @@ public class Configuration : IPluginConfiguration {
         //} finally {
         //    _fileLock.Release();
         //}
-        _plugin!.PluginInterface.SavePluginConfig(this);
+        try {
+            _plugin!.PluginInterface.SavePluginConfig(this);
+        } catch(Exception e) when(e is IOException or UnauthorizedAccessException) {
+            // another game window had the settings file open; the next save writes them
+            Plugin.Log2.Warning($"Settings not saved this time: {e.Message}");
+        }
     }
 
     public Vector4 GetJobColor(Job? job) {
