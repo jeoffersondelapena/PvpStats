@@ -22,6 +22,7 @@ internal class ConfigWindow : Window {
     private List<PlayerAliasLink> ManualLinks { get; set; } = new();
     private List<PlayerAliasLink> AutoLinks { get; set; } = new();
     private string _loadedLinks = "";
+    private Tuple<List<PlayerAliasLink>, List<PlayerAliasLink>>? _pending;
     protected SemaphoreSlim RefreshLock { get; init; } = new SemaphoreSlim(1);
 
     private float _saveOpacity = 0f;
@@ -41,12 +42,20 @@ internal class ConfigWindow : Window {
         return string.Join(";", links.Select(x => $"{x.CurrentAlias?.FullName}|{x.IsUnlink}|{string.Join(",", x.LinkedAliases.Select(y => y?.FullName))}"));
     }
 
-    internal async Task Refresh(bool keepEdits = false) {
-        // another game window wrote: links being edited here stay, and with them the list they were made on
-        if(keepEdits && (Signature([_newManualLink]) != Signature([new()]) || Signature(ManualLinks) != _loadedLinks)) {
+    // another game window wrote while this one is open: the lists wait here for Draw, the thread that edits them
+    private void TakePending() {
+        var pending = Interlocked.Exchange(ref _pending, null);
+        if(pending == null) {
             return;
         }
-        _newManualLink = new();
+        AutoLinks = pending.Item2;
+        if(Signature([_newManualLink]) == Signature([new()]) && Signature(ManualLinks) == _loadedLinks) {
+            ManualLinks = pending.Item1;
+            _loadedLinks = Signature(pending.Item1);
+        }
+    }
+
+    internal async Task Refresh(bool keepEdits = false) {
         List<PlayerAliasLink> flattenedList = new();
         foreach(var playerLink in _plugin.PlayerLinksService.ManualPlayerLinksCache) {
             foreach(var linkedAlias in playerLink.LinkedAliases) {
@@ -57,11 +66,18 @@ internal class ConfigWindow : Window {
                 });
             }
         }
+        var autoLinks = _plugin.PlayerLinksService.AutoPlayerLinksCache.OrderBy(x => x.CurrentAlias).ToList();
+        if(keepEdits) {
+            _pending = Tuple.Create(flattenedList, autoLinks);
+            return;
+        }
+        _pending = null;
+        _newManualLink = new();
         try {
             await RefreshLock.WaitAsync();
             ManualLinks = flattenedList;
             _loadedLinks = Signature(flattenedList);
-            AutoLinks = _plugin.PlayerLinksService.AutoPlayerLinksCache.OrderBy(x => x.CurrentAlias).ToList();
+            AutoLinks = autoLinks;
         } finally {
             RefreshLock.Release();
         }
@@ -79,6 +95,7 @@ internal class ConfigWindow : Window {
     }
 
     public override void Draw() {
+        TakePending();
         //_plugin.Log.Verbose("draw config");
         using(var tabBar = ImRaii.TabBar("SettingsTabBar")) {
             using(var tab = ImRaii.TabItem("Interface")) {
@@ -506,6 +523,7 @@ internal class ConfigWindow : Window {
                 }
 
                 await _plugin.PlayerLinksService.SaveManualLinksCache(ManualLinks);
+                await Refresh();
                 if(_plugin.Configuration.EnablePlayerLinking && _plugin.Configuration.EnableManualPlayerLinking) {
                     _ = _plugin.WindowManager.RefreshAll(true);
                 }

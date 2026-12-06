@@ -112,4 +112,63 @@ public class SyncLoopTests {
         Looks(loop, false, false);
         Assert.Equal(2, _queued);
     }
+
+    [Fact]
+    public void A_reload_that_fails_before_the_look_has_ended_is_still_due() {
+        SyncLoop? loop = null;
+        loop = Loop(queue: () => { _queued++; if(_queued == 1) { loop!.ReloadFailed(); } });
+        Looks(loop, true, false);
+        Assert.Equal(1, _queued);
+        Looks(loop, false);
+        Assert.Equal(2, _queued);
+    }
+
+    [Fact]
+    public void A_failure_that_does_not_clear_is_retried_at_growing_intervals() {
+        var loop = Loop(queue: () => _queued++);
+        var looksBetweenTries = new List<int>();
+        Looks(loop, true, false);
+        for(var failure = 1; failure <= 7; failure++) {
+            loop.ReloadFailed();
+            var before = _queued;
+            var looks = 0;
+            while(_queued == before) {
+                Looks(loop, false);
+                looks++;
+                Assert.True(looks < 100, "the reload was never tried again");
+            }
+            looksBetweenTries.Add(looks);
+        }
+        Assert.Equal(new[] { 1, 2, 3, 5, 9, 17, 17 }, looksBetweenTries);
+    }
+
+    [Fact]
+    public void A_reload_that_worked_ends_the_pause_between_tries() {
+        var loop = Loop(queue: () => _queued++);
+        Looks(loop, true, false);
+        for(var failure = 1; failure <= 5; failure++) {
+            loop.ReloadFailed();
+            while(_queued == failure) {
+                Looks(loop, false);
+            }
+        }
+        loop.ReloadDone();
+        Looks(loop, true, false);
+        Assert.Equal(7, _queued);
+        loop.ReloadFailed();
+        Looks(loop, false);
+        Assert.Equal(8, _queued);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(3, 2)]
+    [InlineData(4, 4)]
+    [InlineData(5, 8)]
+    [InlineData(6, 16)]
+    [InlineData(16, 16)]
+    public void The_pause_doubles_up_to_sixteen_looks(int failures, int skipped)
+        => Assert.Equal(skipped, SyncLoop.LooksToSkip(failures));
 }

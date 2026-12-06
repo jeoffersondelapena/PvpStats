@@ -77,26 +77,30 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
 
     internal async Task UpdateMatch(T match) {
         if(CachingEnabled) {
-            Replace(match);
+            Replace([match]);
         }
         await UpdateToStorage(match);
     }
 
     internal async Task UpdateMatches(IEnumerable<T> matches) {
         if(CachingEnabled) {
-            foreach(var match in matches) {
-                Replace(match);
-            }
+            Replace(matches);
         }
         await UpdateManyToStorage(matches);
     }
 
     // a new list each time: a refresh may be reading the one it was handed
-    private void Replace(T match) {
+    private void Replace(IEnumerable<T> matches) {
         lock(_gate) {
             var next = new List<T>(_matches);
-            if(next.RemoveAll(x => x.Id == match.Id) > 0) {
-                next.Add(match);
+            var changed = false;
+            foreach(var match in matches) {
+                if(next.RemoveAll(x => x.Id == match.Id) > 0) {
+                    next.Add(match);
+                    changed = true;
+                }
+            }
+            if(changed) {
                 _matches = next;
             }
         }

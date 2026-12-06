@@ -14,6 +14,8 @@ internal sealed class SyncLoop {
     private volatile bool _stopped;
     private volatile bool _queued;
     private volatile bool _due;
+    private volatile int _failures;
+    private volatile int _skip;
 
     internal SyncLoop(Func<bool> othersChanged, Action settle, Action queueReload, Action<Exception> failed, SyncGate? gate = null) {
         _othersChanged = othersChanged;
@@ -36,13 +38,19 @@ internal sealed class SyncLoop {
                 _due = true;
             }
             if(_due && !_queued && !_stopped) {
-                _queued = true;
-                try {
-                    _queueReload();
+                if(_skip > 0) {
+                    _skip--;
+                } else {
+                    // cleared before queueing: the reload may fail, and say so, before this line is left
+                    _queued = true;
                     _due = false;
-                } catch {
-                    _queued = false;
-                    throw;
+                    try {
+                        _queueReload();
+                    } catch {
+                        _due = true;
+                        _queued = false;
+                        throw;
+                    }
                 }
             }
         } catch(Exception e) {
@@ -56,12 +64,21 @@ internal sealed class SyncLoop {
     }
 
     internal void ReloadDone() {
+        _failures = 0;
         _queued = false;
     }
 
     internal void ReloadFailed() {
+        var failures = Math.Min(_failures + 1, 16);
+        _failures = failures;
+        _skip = LooksToSkip(failures);
         _due = true;
         _queued = false;
+    }
+
+    // a failure that does not clear is not retried every look: 0, 1, 2, 4, 8, then 16 looks apart
+    internal static int LooksToSkip(int failures) {
+        return failures <= 1 ? 0 : Math.Min(1 << (failures - 2), 16);
     }
 
     internal void Stop() {

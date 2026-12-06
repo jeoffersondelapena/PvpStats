@@ -22,10 +22,11 @@ Nothing shows which window records, so a match played in the other one is lost w
   links from the database again and refreshes its three trackers in full. The refresh is full because matches
   compare by id: an edit to a match already shown would otherwise be skipped.
 - **What the reload leaves alone.** It saves no settings. The settings window's link lists are refreshed with
-  the rest, except while links are being edited there: those edits stay, and with them the list they were
-  made on.
-- **One reload and one refresh at a time.** A reload that fails is tried again at the next look, and a second
-  refresh waits for the first.
+  the rest, except the manual links while some are being edited there: those edits stay, and with them the
+  list they were made on. A Save there reads the list again.
+- **One reload and one refresh at a time.** A reload that fails is tried again at the next look, then at
+  growing intervals of up to half a minute. A refresh waits for the one before it, and reloads that arrive
+  while one waits share it.
 - **The start of a match sends no signal.** An unfinished match shows nowhere; the other windows reload when
   it ends.
 - **A closing window leaves its file.** Removing it would hide a write made just before closing. Files not
@@ -40,8 +41,10 @@ Nothing shows which window records, so a match played in the other one is lost w
 - **The match list in memory is never changed once handed out.** A change makes a new list, so a refresh
   reading the old one is not disturbed.
 - **Link lists are replaced in one transaction**, so two windows logging in together cannot double them.
-- **Stopping.** Unloading waits up to a second for a refresh the sync started and up to a second and a half
-  for the data queue to empty; a database that still fails to close does not cut the rest of the unload short.
+- **Stopping.** Unloading stops a reload between its steps, waits up to a second for a refresh the sync
+  started and up to five for the data queue to empty, so a match save waiting behind a reload is still
+  written. A refresh that takes longer runs on, and what it then fails to write is only logged; a database
+  that fails to close does not cut the rest of the unload short.
 - **Opening a match's details** over IPC or from a Records tab is queued like the match list's own, since it
   reads the timeline from the database.
 - **Settings save.** A save that fails because another window has the settings file open is logged and left
