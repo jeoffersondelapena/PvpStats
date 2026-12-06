@@ -97,7 +97,7 @@ internal class RivalWingsRecords : MatchRecords<RivalWingsMatch> {
                         var flyingHighEvent = timeline.AllianceStacks[(int)localPlayerAlliance].FirstOrDefault(x => x.Count >= 20);
                         var flyingHighTime = flyingHighEvent?.Timestamp - match.MatchStartTime ?? TimeSpan.MaxValue;
                         match.FlyingHighTime = flyingHighTime;
-                        _ = Plugin.RWCache.UpdateMatch(match);
+                        _ = Plugin.RWCache.UpdateFields(match, nameof(RivalWingsMatch.FlyingHighTime));
                     }
                 }
                 if(match.FlyingHighTime != null && match.FlyingHighTime != TimeSpan.MaxValue && !match.Flags.HasFlag(RWValidationFlag.InvalidSoaring)) {

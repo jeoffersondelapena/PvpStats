@@ -132,6 +132,23 @@ public sealed class WindowStampsTests : IDisposable {
     }
 
     [Fact]
+    public void A_bump_made_while_the_folder_was_away_is_written_when_it_is_back() {
+        var a = Window(1);
+        var b = Window(2);
+        var away = _folder + "-away";
+        Directory.Move(_folder, away);
+        try {
+            b.Bump();
+            Assert.False(a.OthersChanged());
+        } finally {
+            Directory.Move(away, _folder);
+        }
+        Assert.False(a.OthersChanged());
+        b.Settle();
+        Assert.True(a.OthersChanged());
+    }
+
+    [Fact]
     public void Files_forgotten_for_a_month_are_swept_and_younger_ones_kept() {
         var old = Path.Combine(_folder, WindowStamps.Prefix + "7" + WindowStamps.Suffix);
         var young = Path.Combine(_folder, WindowStamps.Prefix + "8" + WindowStamps.Suffix);

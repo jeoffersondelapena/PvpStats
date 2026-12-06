@@ -25,6 +25,10 @@ internal class CCMatchCacheService : MatchCacheService<CrystallineConflictMatch>
         await Plugin.Storage.UpdateCCMatches(matches);
     }
 
+    protected override async Task UpdateFieldsToStorage(IEnumerable<CrystallineConflictMatch> matches, string[] fields) {
+        await Plugin.Storage.UpdateCCFields(matches, fields);
+    }
+
     internal override CrystallineConflictMatchTimeline? GetTimeline(CrystallineConflictMatch match) {
         if(match.TimelineId == null) return null;
         return Plugin.Storage.GetCCTimelines().Query().Where(x => x.Id.Equals(match.TimelineId)).FirstOrDefault();

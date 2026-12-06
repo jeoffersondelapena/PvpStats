@@ -9,7 +9,7 @@ internal sealed class SyncGate {
     private bool _pending;
 
     internal SyncGate(int limit = DefaultLimit) {
-        _limit = limit < 1 ? 1 : limit;
+        _limit = limit;
     }
 
     /// <summary>True when a reload is due.</summary>

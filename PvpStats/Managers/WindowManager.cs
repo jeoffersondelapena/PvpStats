@@ -256,7 +256,7 @@ internal class WindowManager : IDisposable {
                     ImGui.CloseCurrentPopup();
                     _plugin.DataQueue.QueueDataOperation(async () => {
                         match.Tags = match.Tags.Trim();
-                        await cache.UpdateMatch(match);
+                        await cache.UpdateFields(match, nameof(PvpMatch.Tags));
                     });
                 }
             } else if(opened) {
@@ -277,6 +277,16 @@ internal class WindowManager : IDisposable {
             RefreshCCWindow(fullRefresh),
             RefreshFLWindow(fullRefresh),
             RefreshRWWindow(fullRefresh)
+            );
+    }
+
+    // after another game window wrote: nothing being typed is reset, and no settings are saved over the other window's
+    public async Task RefreshFromOtherWindow() {
+        await Task.WhenAll(
+            ConfigWindow.IsOpen ? Task.CompletedTask : ConfigWindow.Refresh(),
+            CCTrackerWindow.Refresh(true, false),
+            FLTrackerWindow.Refresh(true, false),
+            RWTrackerWindow.Refresh(true, false)
             );
     }
 

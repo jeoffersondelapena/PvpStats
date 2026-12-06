@@ -24,6 +24,10 @@ internal class RWMatchCacheService : MatchCacheService<RivalWingsMatch> {
         await Plugin.Storage.UpdateRWMatches(matches);
     }
 
+    protected override async Task UpdateFieldsToStorage(IEnumerable<RivalWingsMatch> matches, string[] fields) {
+        await Plugin.Storage.UpdateRWFields(matches, fields);
+    }
+
     internal override RivalWingsMatchTimeline? GetTimeline(RivalWingsMatch match) {
         if(match.TimelineId == null) return null;
         return Plugin.Storage.GetRWTimelines().Query().Where(x => x.Id.Equals(match.TimelineId)).FirstOrDefault();

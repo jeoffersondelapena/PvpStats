@@ -28,7 +28,8 @@ internal class IpcService : IDisposable {
     private bool OpenMatchDetailsWindow(string id) {
         PvpMatch? match = TryGetPvpMatch(id);
         if(match == null) return false;
-        _plugin.WindowManager.OpenMatchDetailsWindow(match);
+        // the window reads the match's timeline from the database: not on the caller's thread
+        _plugin.DataQueue.QueueDataOperation(() => _plugin.WindowManager.OpenMatchDetailsWindow(match));
         return true;
     }
 

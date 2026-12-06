@@ -1,4 +1,5 @@
 ﻿using LiteDB;
+using PvpStats.Fork;
 using PvpStats.Types.Match;
 using PvpStats.Types.Match.Timeline;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     protected readonly Plugin Plugin;
     //private readonly StorageService _storage;
     private List<T> _matches = [];
+    private readonly object _gate = new();
 
     internal bool CachingEnabled { get; private set; }
     internal ReadOnlyCollection<T> Matches {
@@ -27,6 +29,7 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     protected abstract Task AddToStorage(T match);
     protected abstract Task UpdateToStorage(T match);
     protected abstract Task UpdateManyToStorage(IEnumerable<T> matches);
+    protected abstract Task UpdateFieldsToStorage(IEnumerable<T> matches, string[] fields);
     internal abstract PvpMatchTimeline? GetTimeline(T match);
 
     internal MatchCacheService(Plugin plugin) {
@@ -54,20 +57,25 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     }
 
     private void RebuildCache() {
-        _matches = GetFromStorage().ToList();
+        var fresh = GetFromStorage().ToList();
+        lock(_gate) {
+            _matches = fresh;
+        }
     }
 
     internal async Task AddMatch(T match) {
         if(CachingEnabled) {
-            _matches.Add(match);
+            lock(_gate) {
+                _matches.Add(match);
+            }
         }
         await AddToStorage(match);
         Plugin.Ipc.OnMatchSaved(match.Id.ToString());
     }
 
     internal async Task UpdateMatch(T match) {
-        if(CachingEnabled && _matches.RemoveAll(x => x.Id == match.Id) > 0) {
-            _matches.Add(match);
+        if(CachingEnabled) {
+            Replace(match);
         }
         await UpdateToStorage(match);
     }
@@ -75,11 +83,38 @@ internal abstract class MatchCacheService<T> where T : PvpMatch {
     internal async Task UpdateMatches(IEnumerable<T> matches) {
         if(CachingEnabled) {
             foreach(var match in matches) {
-                if(_matches.RemoveAll(x => x.Id == match.Id) > 0) {
-                    _matches.Add(match);
-                }
+                Replace(match);
             }
         }
         await UpdateManyToStorage(matches);
+    }
+
+    // under the lock: a reload swapping the list between the removal and the add left the match in twice
+    private void Replace(T match) {
+        lock(_gate) {
+            if(_matches.RemoveAll(x => x.Id == match.Id) > 0) {
+                _matches.Add(match);
+            }
+        }
+    }
+
+    internal Task UpdateFields(T match, params string[] fields) {
+        return UpdateFields([match], fields);
+    }
+
+    // only the named fields are written: this copy may be older than what another game window stored
+    internal async Task UpdateFields(IEnumerable<T> matches, params string[] fields) {
+        var changed = matches.ToList();
+        if(CachingEnabled) {
+            lock(_gate) {
+                foreach(var match in changed) {
+                    var cached = _matches.FirstOrDefault(x => x.Id == match.Id);
+                    if(cached != null && !ReferenceEquals(cached, match)) {
+                        MatchFields.Copy(match, cached, fields);
+                    }
+                }
+            }
+        }
+        await UpdateFieldsToStorage(changed, fields);
     }
 }

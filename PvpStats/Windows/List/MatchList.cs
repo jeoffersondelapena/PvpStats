@@ -120,7 +120,7 @@ internal abstract class MatchList<T> : FilteredList<T, T> where T : PvpMatch {
         if(ImGui.MenuItem($"Favorite##{item!.GetHashCode()}--AddBookmark", ImU8String.Empty, isBookmarked)) {
             item.IsBookmarked = !item.IsBookmarked;
             _plugin.DataQueue.QueueDataOperation(async () => {
-                await Cache.UpdateMatch(item);
+                await Cache.UpdateFields(item, nameof(PvpMatch.IsBookmarked));
             });
         }
         if(ImGui.MenuItem($"Set tags##{item!.GetHashCode()}--SetTags")) {
@@ -208,7 +208,7 @@ internal abstract class MatchList<T> : FilteredList<T, T> where T : PvpMatch {
                                 default:
                                     break;
                             }
-                            await Cache.UpdateMatches(_matches);
+                            await Cache.UpdateFields(_matches, nameof(PvpMatch.Tags));
                         });
                         await task.Result;
                     });

@@ -80,4 +80,75 @@ public sealed class TwoWindowsTests : IDisposable {
         Ticks(2, a);
         Assert.Equal("A1,B1", a.Summary());
     }
+
+    [Fact]
+    public void A_match_that_has_only_started_reloads_no_other_window() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var match = a.Begin();
+        Ticks(4, a, b);
+        Assert.Equal(0, b.Reloads);
+        a.End(match);
+        Ticks(2, a, b);
+        Assert.Equal(1, b.Reloads);
+        Assert.Equal("A1", b.Summary());
+    }
+
+    [Fact]
+    public void A_copy_gone_stale_in_one_window_cannot_undo_an_edit_made_in_the_other() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var match = a.Play();
+        Ticks(2, a, b);
+        var heldByDetailWindow = b.Shown.Single(m => m.Id == match.Id);
+        a.Tag(match, "good game");
+        Ticks(2, a, b);
+        b.Bookmark(heldByDetailWindow, true);
+        var stored = a.Stored(match.Id);
+        Assert.Equal("good game", stored.Tags);
+        Assert.True(stored.IsBookmarked);
+        Ticks(2, a, b);
+        foreach(var window in new[] { a, b }) {
+            var shown = window.Shown.Single(m => m.Id == match.Id);
+            Assert.Equal("good game", shown.Tags);
+            Assert.True(shown.IsBookmarked);
+        }
+    }
+
+    [Fact]
+    public void An_edit_reaches_the_copy_this_window_shows_as_well_as_the_one_it_was_made_on() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var match = a.Play();
+        Ticks(2, a, b);
+        var old = b.Shown.Single(m => m.Id == match.Id);
+        a.Tag(match, "x");
+        Ticks(2, a, b);
+        var shown = b.Shown.Single(m => m.Id == match.Id);
+        Assert.NotSame(old, shown);
+        b.Bookmark(old, true);
+        Assert.True(shown.IsBookmarked);
+        Assert.Equal("x", shown.Tags);
+    }
+
+    [Fact]
+    public void Numbers_a_refresh_writes_back_cost_one_more_reload_and_then_the_windows_rest() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        using var b = new SimWindow(_folder, "B", 2, 20);
+        var match = a.Begin();
+        a.End(match, refresh: false);
+        Ticks(6, b, a);
+        Assert.Equal(10, a.Stored(match.Id).Derived);
+        var settled = (a.Reloads, b.Reloads);
+        Assert.Equal((1, 1), settled);
+        Ticks(12, a, b);
+        Assert.Equal(settled, (a.Reloads, b.Reloads));
+    }
+
+    [Fact]
+    public void An_edit_to_a_match_that_is_gone_writes_nothing() {
+        using var a = new SimWindow(_folder, "A", 1, 10);
+        a.Bookmark(new SimMatch { Id = LiteDB.ObjectId.NewObjectId() }, true);
+        Assert.Empty(a.Shown);
+    }
 }

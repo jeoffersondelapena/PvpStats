@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PvpStats;
@@ -126,6 +127,7 @@ public sealed class Plugin : IDalamudPlugin {
 
             DataQueue = new();
             Ipc = new(this);
+            // before Storage: a write between this and the first load costs one reload, never a missed match
             Sync = new(this, PluginInterface.GetPluginConfigDirectory());
             Storage = new(this, $"{PluginInterface.GetPluginConfigDirectory()}\\{DatabaseName}");
             CCCache = new(this);
@@ -182,6 +184,7 @@ public sealed class Plugin : IDalamudPlugin {
             });
 #endif
             DataQueue.QueueDataOperation(Initialize);
+            Sync.Start();
         } catch(Exception e) {
             //remove handlers and release database if we fail to start
             Log!.Error(e, "Failed to initialize plugin constructor");
@@ -208,6 +211,9 @@ public sealed class Plugin : IDalamudPlugin {
         RWMatchManager?.Dispose();
         WindowManager?.Dispose();
         Ipc?.Dispose();
+        if(DataQueue != null) {
+            SpinWait.SpinUntil(() => !DataQueue.Active, 1500);
+        }
         Storage?.Dispose();
         DataQueue?.Dispose();
         GameState?.Dispose();
@@ -308,7 +314,6 @@ public sealed class Plugin : IDalamudPlugin {
         await WindowManager.RefreshAll();
         Configuration.LastPluginVersion = currentVersion?.ToString() ?? "0.0.0.0";
         Configuration.Save();
-        Sync?.Start();
         Log2.Information("PvP Tracker initialized (fork: the match database is shared between game windows).");
     }
 }
