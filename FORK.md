@@ -73,7 +73,8 @@ dotnet test PvpStats.Tests
 ```
 
 `tools/TwoWindows` runs one such stand-in per process, for a run under Wine with several processes at once.
-`tools/switch_to_fork.py` puts the fork in the official build's place on a Mac, with every game window closed.
+To put the fork in the official build's place, register the built `PvpStats.dll` with Dalamud as a dev plugin
+and remove the official install, with every game window closed.
 
 ## Keeping up with upstream
 
