@@ -536,14 +536,9 @@ internal class ConfigWindow : Window {
                     ManualLinks.Add(_newManualLink);
                 }
 
-                var saved = Signature(ManualLinks);
                 await _plugin.PlayerLinksService.SaveManualLinksCache(ManualLinks);
-                // typed on while it saved: the list stays, and counts as edited
-                if(Signature(ManualLinks) == saved) {
-                    await Refresh();
-                } else {
-                    _loadedLinks = saved;
-                }
+                // also with linking off: the rows are read again, or the window would count as edited from here on
+                await Refresh();
                 if(_plugin.Configuration.EnablePlayerLinking && _plugin.Configuration.EnableManualPlayerLinking) {
                     _ = _plugin.WindowManager.RefreshAll(true);
                 }
