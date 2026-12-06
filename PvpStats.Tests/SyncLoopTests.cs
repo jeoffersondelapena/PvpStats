@@ -148,7 +148,8 @@ public class SyncLoopTests {
         Looks(loop, true, false);
         for(var failure = 1; failure <= 5; failure++) {
             loop.ReloadFailed();
-            while(_queued == failure) {
+            for(var looks = 0; _queued == failure; looks++) {
+                Assert.True(looks < 100, "the reload was never tried again");
                 Looks(loop, false);
             }
         }
