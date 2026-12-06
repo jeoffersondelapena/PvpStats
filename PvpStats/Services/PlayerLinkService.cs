@@ -22,12 +22,16 @@ internal class PlayerLinkService {
     internal PlayerLinkService(Plugin plugin) {
         _plugin = plugin;
         _plugin.DataQueue.QueueDataOperation(() => {
-            ManualPlayerLinksCache = _plugin.Storage.GetManualLinks().Query().ToList();
-            AutoPlayerLinksCache = _plugin.Storage.GetAutoLinks().Query().ToList();
-            BuildLinkedAliases();
+            Reload();
             _plugin.Log.Debug($"Restored auto link count: {AutoPlayerLinksCache.Count}");
         });
         GetPreviousAliasesFunction = _plugin.PluginInterface.GetIpcSubscriber<((string, uint), (string, uint)[])[]>("PlayerTrack.GetAllPlayerNameWorldHistories");
+    }
+
+    internal void Reload() {
+        ManualPlayerLinksCache = _plugin.Storage.GetManualLinks().Query().ToList();
+        AutoPlayerLinksCache = _plugin.Storage.GetAutoLinks().Query().ToList();
+        BuildLinkedAliases();
     }
 
     internal void BuildLinkedAliases() {

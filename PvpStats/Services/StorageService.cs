@@ -26,7 +26,8 @@ internal class StorageService {
 
     internal StorageService(Plugin plugin, string path) {
         _plugin = plugin;
-        Database = new LiteDatabase(path);
+        // shared: every game window opens the file per operation, under a mutex they all honour
+        Database = new LiteDatabase(new ConnectionString { Filename = path, Connection = ConnectionType.Shared });
 
         //if(Database.UserVersion <= 0) {
         //    //foreach(var x in GetCCMatches().Find("Teams")) {
@@ -223,6 +224,7 @@ internal class StorageService {
         try {
             await _dbLock.WaitAsync();
             action.Invoke();
+            _plugin.Sync?.Wrote();
         } finally {
             _dbLock.Release();
         }
