@@ -13,6 +13,7 @@
 		<Compile Include="..\PvpStats\Fork\SyncGate.cs" Link="SyncGate.cs" />
 		<Compile Include="..\PvpStats\Fork\SyncLoop.cs" Link="SyncLoop.cs" />
 		<Compile Include="..\PvpStats\Fork\MatchFields.cs" Link="MatchFields.cs" />
+		<Compile Include="..\PvpStats\Fork\JobsAnswer.cs" Link="JobsAnswer.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

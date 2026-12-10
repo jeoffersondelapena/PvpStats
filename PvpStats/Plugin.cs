@@ -65,6 +65,10 @@ public sealed class Plugin : IDalamudPlugin {
     internal DataQueue DataQueue { get; init; }
     internal LocalizationService Localization { get; init; }
     internal IpcService Ipc { get; init; }
+    private volatile bool _ready, _loadFailed;
+    /// <summary>Fork: start-up ended, <see cref="LoadFailed"/> if it threw; other plugins read these.</summary>
+    internal bool Ready { get => _ready; private set => _ready = value; }
+    internal bool LoadFailed { get => _loadFailed; private set => _loadFailed = value; }
     internal StorageService Storage { get; init; }
     internal WindowSyncService? Sync { get; init; }
     internal CCMatchCacheService CCCache { get; init; }
@@ -142,6 +146,7 @@ public sealed class Plugin : IDalamudPlugin {
             FLStatsEngine = new(this);
             RWStatsEngine = new(this);
             WindowManager = new(this);
+            WindowManager.FLTrackerWindow.JobList.Refreshed += Ipc.FrontlineChanged;
             Validation = new(this);
             try {
                 CCMatchManager = new(this);
@@ -183,7 +188,17 @@ public sealed class Plugin : IDalamudPlugin {
                 HelpMessage = "Opens debug window."
             });
 #endif
-            DataQueue.QueueDataOperation(Initialize);
+            DataQueue.QueueDataOperation(async () => {
+                try {
+                    await Initialize();
+                } catch {
+                    LoadFailed = true;
+                    throw;
+                } finally {
+                    Ready = true;
+                    Ipc.FrontlineChanged();
+                }
+            });
             Sync.Start();
         } catch(Exception e) {
             //remove handlers and release database if we fail to start

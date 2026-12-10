@@ -51,6 +51,9 @@ internal abstract class Refreshable<T> where T : PvpMatch {
     protected abstract void ProcessMatch(T match, bool remove = false);
     protected abstract void PostRefresh(List<T> matches, List<T> additions, List<T> removals);
 
+    /// <summary>Fork: the numbers were counted again. Raised on the thread that counted them.</summary>
+    internal event Action? Refreshed;
+
     public async Task Refresh(List<T> matches, List<T> additions, List<T> removals) {
         var task = RefreshQueue.QueueDataOperation(async () => {
             RefreshActive = true;
@@ -67,6 +70,7 @@ internal abstract class Refreshable<T> where T : PvpMatch {
             }
         });
         await task.Result;
+        Refreshed?.Invoke();
     }
 
     //full refresh
