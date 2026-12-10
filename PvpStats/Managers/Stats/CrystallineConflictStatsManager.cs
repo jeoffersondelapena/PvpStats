@@ -92,10 +92,10 @@ internal class CrystallineConflictStatsManager : StatsManager<CrystallineConflic
 
         if(match.PostMatch != null) {
             var teamPostMatch = match.PostMatch.Teams.FirstOrDefault(x => x.Key == team.TeamName).Value;
-            var playerPostMatch = teamPostMatch.PlayerStats.FirstOrDefault(x => x.Player?.Equals(player.Alias) ?? false);
+            var playerPostMatch = teamPostMatch?.PlayerStats.FirstOrDefault(x => x.Player?.Equals(player.Alias) ?? false);
             if(playerPostMatch != null) {
                 var playerScoreboard = playerPostMatch.ToScoreboard();
-                var teamScoreboard = teamPostMatch.TeamStats.ToScoreboard();
+                var teamScoreboard = teamPostMatch!.TeamStats.ToScoreboard();
                 playerScoreboard.TeamKills = teamScoreboard.Kills;
                 var hashCode = HashCode.Combine(match.GetHashCode(), player.Alias);
                 if(remove) {

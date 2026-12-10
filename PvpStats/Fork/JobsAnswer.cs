@@ -15,22 +15,33 @@ internal static class JobsAnswer {
 
     private sealed record JobJson(string job, int instances, long kills, long deaths, long assists, double kda);
     private sealed record SetJson(int matches, JobJson[] jobs);
-    private sealed record MapJson(uint duty, string map, int matches, JobJson[] jobs);
-    private sealed record FrontlineJson(SetJson all, MapJson[] maps);
+    private sealed record DutyJson(uint duty, string map, int matches, JobJson[] jobs);
+    private sealed record PlaceJson(string name, int matches, JobJson[] jobs);
+    private sealed record FrontlineJson(int skipped, SetJson all, DutyJson[] maps);
+    private sealed record PlacesJson(int skipped, SetJson all, PlaceJson[] places);
 
     internal static string NotReady() => JsonSerializer.Serialize(new { version = Version, ready = false });
 
-    internal static string Of(bool loadFailed, IEnumerable<string> sources, int skipped, JobSet all, IEnumerable<(uint Duty, string Map, JobSet Set)> maps)
+    internal static string Of(bool loadFailed, IEnumerable<string> sources,
+                              (JobSet All, int Skipped) frontline, IEnumerable<(uint Duty, string Map, JobSet Set)> maps,
+                              (JobSet All, int Skipped) conflict, IEnumerable<(string Name, JobSet Set)> arenas,
+                              (JobSet All, int Skipped) wings, IEnumerable<(string Name, JobSet Set)> wingMaps)
         => JsonSerializer.Serialize(new {
             version = Version,
             ready = true,
             loadFailed,
-            skipped,
             sources = sources.ToArray(),
-            frontline = new FrontlineJson(
-                new SetJson(all.Matches, Rows(all)),
-                maps.OrderBy(map => map.Duty).Select(map => new MapJson(map.Duty, map.Map, map.Set.Matches, Rows(map.Set))).ToArray()),
+            frontline = new FrontlineJson(frontline.Skipped, Set(frontline.All),
+                maps.OrderBy(map => map.Duty).Select(map => new DutyJson(map.Duty, map.Map, map.Set.Matches, Rows(map.Set))).ToArray()),
+            crystallineConflict = new PlacesJson(conflict.Skipped, Set(conflict.All), Places(arenas)),
+            rivalWings = new PlacesJson(wings.Skipped, Set(wings.All), Places(wingMaps)),
         });
+
+    private static SetJson Set(JobSet set) => new(set.Matches, Rows(set));
+
+    // in the order given: the plugin's own order of its arenas
+    private static PlaceJson[] Places(IEnumerable<(string Name, JobSet Set)> places)
+        => places.Select(place => new PlaceJson(place.Name, place.Set.Matches, Rows(place.Set))).ToArray();
 
     private static JobJson[] Rows(JobSet set)
         => set.Jobs.Where(line => line.Instances > 0)

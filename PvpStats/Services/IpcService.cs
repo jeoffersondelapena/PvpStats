@@ -12,7 +12,7 @@ internal class IpcService : IDisposable {
     private readonly Plugin _plugin;
     private readonly ICallGateProvider<string, bool> _onMatchSaved;
     private readonly ICallGateProvider<string, bool> _openMatchDetailsWindow;
-    private readonly FrontlineJobsIpc _frontlineJobs;
+    private readonly PvpJobsIpc _pvpJobs;
 
     internal IpcService(Plugin plugin) {
         _plugin = plugin;
@@ -21,12 +21,12 @@ internal class IpcService : IDisposable {
         _openMatchDetailsWindow = _plugin.PluginInterface.GetIpcProvider<string, bool>($"{_plugin.PluginInterface.InternalName}.OpenMatchDetailsWindow");
 
         _openMatchDetailsWindow.RegisterFunc(OpenMatchDetailsWindow);
-        _frontlineJobs = new(plugin);
+        _pvpJobs = new(plugin);
     }
 
     public void Dispose() {
         _openMatchDetailsWindow.UnregisterFunc();
-        _frontlineJobs.Dispose();
+        _pvpJobs.Dispose();
     }
 
     private bool OpenMatchDetailsWindow(string id) {
@@ -41,7 +41,7 @@ internal class IpcService : IDisposable {
         _onMatchSaved.SendMessage(id);
     }
 
-    internal void FrontlineChanged() => _frontlineJobs.Changed();
+    internal void JobsChanged() => _pvpJobs.Changed();
 
     public PvpMatch? TryGetPvpMatch(string id) {
         try {

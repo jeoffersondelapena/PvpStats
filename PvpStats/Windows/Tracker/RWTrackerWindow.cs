@@ -15,6 +15,7 @@ internal class RWTrackerWindow : TrackerWindow<RivalWingsMatch> {
     private readonly RivalWingsSummary _summary;
     private readonly RivalWingsRecords _records;
     private readonly RivalWingsJobList _jobs;
+    internal RivalWingsJobList JobList => _jobs;
     private readonly RivalWingsPlayerList _players;
     private readonly RivalWingsPvPProfile _profile;
 
