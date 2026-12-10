@@ -16,6 +16,7 @@ internal class CCTrackerWindow : TrackerWindow<CrystallineConflictMatch> {
     private readonly CrystallineConflictRecords _records;
     private readonly CrystallineConflictPlayerList _players;
     private readonly CrystallineConflictJobList _jobs;
+    internal CrystallineConflictJobList JobList => _jobs;
     private readonly CrystallineConflictPvPProfile _profile;
     private readonly CrystallineConflictRankGraph _credit;
 

@@ -146,7 +146,9 @@ public sealed class Plugin : IDalamudPlugin {
             FLStatsEngine = new(this);
             RWStatsEngine = new(this);
             WindowManager = new(this);
-            WindowManager.FLTrackerWindow.JobList.Refreshed += Ipc.FrontlineChanged;
+            WindowManager.CCTrackerWindow.JobList.Refreshed += Ipc.JobsChanged;
+            WindowManager.FLTrackerWindow.JobList.Refreshed += Ipc.JobsChanged;
+            WindowManager.RWTrackerWindow.JobList.Refreshed += Ipc.JobsChanged;
             Validation = new(this);
             try {
                 CCMatchManager = new(this);
@@ -196,7 +198,7 @@ public sealed class Plugin : IDalamudPlugin {
                     throw;
                 } finally {
                     Ready = true;
-                    Ipc.FrontlineChanged();
+                    Ipc.JobsChanged();
                 }
             });
             Sync.Start();

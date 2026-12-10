@@ -118,7 +118,7 @@ internal class CrystallineConflictJobList : JobStatsList<CCPlayerJobStats, Cryst
         foreach(var team in match.Teams) {
             foreach(var player in team.Value.Players) {
                 bool isLocalPlayer = player.Alias.Equals(match.LocalPlayer);
-                bool isTeammate = !match.IsSpectated && !isLocalPlayer && team.Key == match.LocalPlayerTeam!.TeamName;
+                bool isTeammate = !match.IsSpectated && !isLocalPlayer && team.Key == match.LocalPlayerTeam?.TeamName;
                 bool isOpponent = !match.IsSpectated && !isLocalPlayer && !isTeammate;
                 bool jobStatsEligible = true;
                 bool nameMatch = player.Alias.FullName.Contains(PlayerFilter.PlayerNamesRaw, StringComparison.OrdinalIgnoreCase);
@@ -147,9 +147,8 @@ internal class CrystallineConflictJobList : JobStatsList<CCPlayerJobStats, Cryst
                 } else if(!StatSourceFilter.FilterState[StatSource.Spectated] && match.IsSpectated) {
                     jobStatsEligible = false;
                 }
-                var job = (Job)player.Job!;
-
-                if(jobStatsEligible) {
+                // fork: a player with no job, or a match with no own team, no longer ends the count of the match
+                if(jobStatsEligible && player.Job is { } job) {
                     if(remove) {
                         _jobTimes[job].RemoveTime(match.MatchDuration ?? TimeSpan.Zero);
                     } else {
