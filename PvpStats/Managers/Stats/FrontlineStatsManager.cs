@@ -174,7 +174,8 @@ internal class FrontlineStatsManager : StatsManager<FrontlineMatch> {
 
     protected List<FrontlineMatch> ApplyFilter(FrontlineArenaFilter filter, List<FrontlineMatch> matches) {
         List<FrontlineMatch> filteredMatches = new(matches);
-        filteredMatches = filteredMatches.Where(x => (x.Arena == null && filter.AllSelected) || filter.FilterState[(FrontlineMap)x.Arena!]).ToList();
+        // fork: a match with no map no longer throws when one map is chosen, which dropped the whole Map filter
+        filteredMatches = filteredMatches.Where(x => x.Arena is { } arena ? filter.FilterState[arena] : filter.AllSelected).ToList();
         return filteredMatches;
     }
 

@@ -1,7 +1,8 @@
 # This fork
 
-PvP Tracker 2.7.1.1 with one change: it works in several game windows at once. Every open window records its
-own matches, and each window shows the matches of all of them, without a plugin reload or a game restart.
+PvP Tracker 2.7.1.1 with two changes. It works in several game windows at once: every open window records its
+own matches, and each window shows the matches of all of them, without a plugin reload or a game restart. And
+another plugin can read its Frontline Jobs tab for one map and open the window on it (below).
 Branch `patches`, on upstream `master`.
 
 ## Why
@@ -50,6 +51,26 @@ Nothing shows which window records, so a match played in the other one is lost w
 - **Settings save.** A save that fails because another window has the settings file open is logged and left
   to the next save.
 - **Name.** The plugin list and the launcher window say "PvP Tracker (fork)".
+
+## The Frontline Jobs tab for another plugin
+
+A call and a message (`Fork/FrontlineJobsIpc.cs`), for XIV Helper's "PvP jobs" page and its info bar entry:
+
+- `PvpStats.Fork.FrontlineJobs` (no arguments → `string`): JSON (`Fork/JobsAnswer.cs`, version 1) with the Jobs
+  tab's numbers for all maps and for each map that has a match (keyed by duty id): the match count and, per job
+  seen, "Total Instances", kills, deaths, assists and "KDA Ratio". It runs the tab's own counting (a subclass of
+  `FrontlineJobList`) over every completed match that is not deleted, with every stat source on and no player
+  filter, whatever the window's filters are. `ready` is false until the start-up ends; `loadFailed` says it threw;
+  `skipped` counts matches whose record could not be counted, left out as the tab leaves them out. One map has one
+  duty: the plugin sets a match's map from its duty.
+  It counts on the caller's thread: call it off the frame thread.
+- `PvpStats.Fork.FrontlineChanged` (message, no arguments): sent after the Jobs tab counted again
+  (`Refreshable.Refreshed`: a match ended, another window wrote, a filter changed) and when the start-up ends, failed
+  or not (`Plugin.Ready`, `Plugin.LoadFailed`). Upstream's `PvpStats.OnMatchSaved` is sent when a match starts,
+  before it counts.
+
+Upstream bug fixed on the way: with one map chosen, a match that has no map made the Map filter throw, and the
+plugin then dropped that filter and showed every map (`FrontlineStatsManager.ApplyFilter`).
 
 ## Limits
 

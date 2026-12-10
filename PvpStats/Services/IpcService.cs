@@ -1,6 +1,7 @@
 
 using Dalamud.Plugin.Ipc;
 using LiteDB;
+using PvpStats.Fork;
 using PvpStats.Types.Match;
 using System;
 using System.Linq;
@@ -11,6 +12,7 @@ internal class IpcService : IDisposable {
     private readonly Plugin _plugin;
     private readonly ICallGateProvider<string, bool> _onMatchSaved;
     private readonly ICallGateProvider<string, bool> _openMatchDetailsWindow;
+    private readonly FrontlineJobsIpc _frontlineJobs;
 
     internal IpcService(Plugin plugin) {
         _plugin = plugin;
@@ -19,10 +21,12 @@ internal class IpcService : IDisposable {
         _openMatchDetailsWindow = _plugin.PluginInterface.GetIpcProvider<string, bool>($"{_plugin.PluginInterface.InternalName}.OpenMatchDetailsWindow");
 
         _openMatchDetailsWindow.RegisterFunc(OpenMatchDetailsWindow);
+        _frontlineJobs = new(plugin);
     }
 
     public void Dispose() {
         _openMatchDetailsWindow.UnregisterFunc();
+        _frontlineJobs.Dispose();
     }
 
     private bool OpenMatchDetailsWindow(string id) {
@@ -36,6 +40,8 @@ internal class IpcService : IDisposable {
     public void OnMatchSaved(string id) {
         _onMatchSaved.SendMessage(id);
     }
+
+    internal void FrontlineChanged() => _frontlineJobs.Changed();
 
     public PvpMatch? TryGetPvpMatch(string id) {
         try {

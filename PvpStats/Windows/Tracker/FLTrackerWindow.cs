@@ -19,6 +19,9 @@ internal class FLTrackerWindow : TrackerWindow<FrontlineMatch> {
     private readonly FrontlineMeta _meta;
     private readonly FrontlinePvPProfile _profile;
 
+    /// <summary>Fork: the Jobs tab, for a view another plugin opens.</summary>
+    internal FrontlineJobList JobList => _jobs;
+
     public FLTrackerWindow(Plugin plugin) : base(plugin, plugin.FLStatsEngine, plugin.Configuration.FLWindowConfig, "Frontline Tracker") {
         SizeConstraints = new WindowSizeConstraints {
             MinimumSize = new Vector2(435, 400),
