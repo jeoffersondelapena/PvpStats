@@ -54,7 +54,7 @@ Nothing shows which window records, so a match played in the other one is lost w
 
 ## The Jobs tabs for another plugin
 
-A call and a message (`Fork/PvpJobsIpc.cs`), for XIV Helper's "PvP jobs" page and its info bar entry:
+A call and a message (`Fork/PvpJobsIpc.cs`), for XIV Helper's "PvP job rankings" page and its info bar entry:
 
 - `PvpStats.Fork.PvpJobs` (no arguments → `string`): JSON (`Fork/JobsAnswer.cs`, version 1) with each Jobs tab's
   numbers: Frontline for all maps and each map that has a match (keyed by duty id), Crystalline Conflict for all
