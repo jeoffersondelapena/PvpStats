@@ -203,13 +203,7 @@ internal class StorageService {
 
     internal async Task SetAutoLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        await WriteToDatabase(() => {
-            MatchFields.InOneGo(Database, () => {
-                GetAutoLinks().DeleteAll();
-                GetAutoLinks().Insert(links.Where(x => x.Id != null));
-            });
-            return true;
-        });
+        await ReplaceLinks(AutoPlayerLinksTable, links);
     }
 
     internal ILiteCollection<PlayerAliasLink> GetManualLinks() {
@@ -218,13 +212,16 @@ internal class StorageService {
 
     internal async Task SetManualLinks(IEnumerable<PlayerAliasLink> links) {
         LogUpdate(null, links.Count());
-        await WriteToDatabase(() => {
-            MatchFields.InOneGo(Database, () => {
-                GetManualLinks().DeleteAll();
-                GetManualLinks().Insert(links.Where(x => x.Id != null));
-            });
-            return true;
-        });
+        await ReplaceLinks(ManualPlayerLinksTable, links);
+    }
+
+    // stored at every login, mostly as it was: signalled each time, it had the other windows reload everything
+    private async Task ReplaceLinks(string table, IEnumerable<PlayerAliasLink> links) {
+        var changed = false;
+        await WriteToDatabase(() => changed = WholeList.Replace(Database, table, links.Where(x => x.Id != null)), quiet: true);
+        if(changed) {
+            _plugin.Sync?.Wrote();
+        }
     }
 
     internal Task UpdateCCFields(IEnumerable<CrystallineConflictMatch> matches, string[] fields) {

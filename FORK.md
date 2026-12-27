@@ -41,7 +41,10 @@ Nothing shows which window records, so a match played in the other one is lost w
   full edit.
 - **The match list in memory is never changed once handed out.** A change makes a new list, so a refresh
   reading the old one is not disturbed.
-- **Link lists are replaced in one transaction**, so two windows logging in together cannot double them.
+- **Link lists are replaced in one transaction**, so two windows logging in together cannot double them. A list that
+  says what the table already does is not written and sends no signal (`Fork/WholeList.cs`, 2026-12-27): the plugin
+  stores its automatic links at every login, and each time the other windows read every match again and counted
+  their three trackers anew, at the very moment the Mac was busy with that login.
 - **Stopping.** Unloading stops a reload between its steps, waits up to a second for a refresh the sync
   started and up to five for the data queue to empty, so a match save waiting behind a reload is still
   written. A refresh that takes longer runs on, and what it then fails to write is only logged; a database
