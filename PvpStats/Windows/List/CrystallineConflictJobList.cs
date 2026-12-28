@@ -21,7 +21,7 @@ internal class CrystallineConflictJobList : JobStatsList<CCPlayerJobStats, Cryst
     //internal state
     ConcurrentDictionary<Job, CCPlayerJobStats> _jobStats = [];
     ConcurrentDictionary<Job, ConcurrentDictionary<int, CCScoreboardDouble>> _jobTeamContributions = [];
-    ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
+    private protected ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
 
     List<PlayerAlias> _linkedPlayerAliases = [];
 

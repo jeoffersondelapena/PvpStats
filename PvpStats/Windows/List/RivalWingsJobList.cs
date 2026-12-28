@@ -22,7 +22,7 @@ internal class RivalWingsJobList : JobStatsList<RWPlayerJobStats, RivalWingsMatc
     //internal state
     ConcurrentDictionary<Job, RWPlayerJobStats> _jobStats = [];
     ConcurrentDictionary<Job, ConcurrentDictionary<int, RWScoreboardDouble>> _jobTeamContributions = [];
-    ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
+    private protected ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
 
     protected override List<ColumnParams> Columns { get; set; } = new() {
         new ColumnParams{           Name = "Job",                                                                       Id = 0,                                                             Width = 85f,                                    Flags = ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoReorder | ImGuiTableColumnFlags.NoHide },

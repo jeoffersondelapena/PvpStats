@@ -62,7 +62,11 @@ A call and a message (`Fork/PvpJobsIpc.cs`), for XIV Helper's "PvP job rankings"
 - `PvpStats.Fork.PvpJobs` (no arguments → `string`): JSON (`Fork/JobsAnswer.cs`, version 1) with each Jobs tab's
   numbers: Frontline for all maps and each map that has a match (keyed by duty id), Crystalline Conflict for all
   arenas and each arena, Rival Wings for both maps and each map (arenas and maps in the plugin's own order, every one
-  listed). Per job seen: "Total Instances", kills, deaths, assists and "KDA Ratio", with the match count. It runs
+  listed). Per job seen: "Total Instances", kills, deaths, assists and "KDA Ratio", with the match count; and since
+  2026-12-29, for the other columns, the minutes played (`minutes`), wins, the instances they count in (`decided`), the
+  places added up (`places`; a loss is a second place where two teams meet), damage to players, damage taken and HP
+  restored. A "Per Min" column is one of these by `minutes`, "Win Rate" `wins` by `decided`, "Average Place" `places` by
+  `decided`. Fields were added only, so the version stays 1. It runs
   each tab's own counting (subclasses of `FrontlineJobList`, `CrystallineConflictJobList`, `RivalWingsJobList`) over
   the matches each window starts from, with every stat source on and no player filter, whatever the windows'
   filters. `ready` is false until the start-up ends; `loadFailed` says it threw; each mode's `skipped` counts

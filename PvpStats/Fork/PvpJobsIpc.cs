@@ -76,8 +76,15 @@ internal sealed class PvpJobsIpc : IDisposable {
         return (new JobSet(matches.Count - skipped, lines), skipped);
     }
 
-    private static JobLine Line(Job job, int instances, ScoreboardTally total)
-        => new(job.ToString(), instances, total.Kills, total.Deaths, total.Assists, total.KDA);
+    // the damage as the "Per Min" column has it: in Frontline the tab's total is worked out from another map's afterwards
+    private static JobLine Line(Job job, int instances, ScoreboardTally total, TimeTally time, int wins, int decided, int places, double damagePerMin) {
+        var minutes = time.ToTimeSpan().TotalMinutes;
+        return new(job.ToString(), instances, total.Kills, total.Deaths, total.Assists, total.KDA,
+            minutes, wins, decided, places, double.IsFinite(damagePerMin) ? damagePerMin * minutes : 0, total.DamageTaken, total.HPRestored);
+    }
+
+    private static JobLine Line(Job job, CCAggregateStats all, ScoreboardTally total, TimeTally time, double damagePerMin)
+        => Line(job, all.Matches, total, time, all.Wins, all.Wins + all.Losses, all.Wins + 2 * all.Losses, damagePerMin);
 
     // the tabs count each match in a task of its own, so one bad record costs that match only; the same here
     private static int Each<T>(List<T> matches, Action<T> count) {
@@ -115,7 +122,11 @@ internal sealed class PvpJobsIpc : IDisposable {
             Reset();
             var skipped = Each(matches, match => ProcessMatch(match));
             PostRefresh(matches, matches, []);
-            return (StatsModel.Select(entry => Line(entry.Key, entry.Value.StatsAll.Matches, entry.Value.ScoreboardTotal)).ToList(), skipped);
+            return (StatsModel.Select(entry => {
+                var all = entry.Value.StatsAll;
+                return Line(entry.Key, all.Matches, entry.Value.ScoreboardTotal, _jobTimes[entry.Key], all.FirstPlaces, all.Matches,
+                    all.FirstPlaces + 2 * all.SecondPlaces + 3 * all.ThirdPlaces, entry.Value.ScoreboardPerMin.DamageToPCs);
+            }).ToList(), skipped);
         }
     }
 
@@ -124,7 +135,7 @@ internal sealed class PvpJobsIpc : IDisposable {
             Reset();
             var skipped = Each(matches, match => ProcessMatch(match));
             PostRefresh(matches, matches, []);
-            return (StatsModel.Select(entry => Line(entry.Key, entry.Value.StatsAll.Matches, entry.Value.ScoreboardTotal)).ToList(), skipped);
+            return (StatsModel.Select(entry => Line(entry.Key, entry.Value.StatsAll, entry.Value.ScoreboardTotal, _jobTimes[entry.Key], entry.Value.ScoreboardPerMin.DamageDealt)).ToList(), skipped);
         }
     }
 
@@ -133,7 +144,7 @@ internal sealed class PvpJobsIpc : IDisposable {
             Reset();
             var skipped = Each(matches, match => ProcessMatch(match));
             PostRefresh(matches, matches, []);
-            return (StatsModel.Select(entry => Line(entry.Key, entry.Value.StatsAll.Matches, entry.Value.ScoreboardTotal)).ToList(), skipped);
+            return (StatsModel.Select(entry => Line(entry.Key, entry.Value.StatsAll, entry.Value.ScoreboardTotal, _jobTimes[entry.Key], entry.Value.ScoreboardPerMin.DamageToPCs)).ToList(), skipped);
         }
     }
 }

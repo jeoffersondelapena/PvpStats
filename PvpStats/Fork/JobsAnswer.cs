@@ -5,7 +5,8 @@ using System.Text.Json;
 
 namespace PvpStats.Fork;
 
-internal readonly record struct JobLine(string Job, int Instances, long Kills, long Deaths, long Assists, double Kda);
+internal readonly record struct JobLine(string Job, int Instances, long Kills, long Deaths, long Assists, double Kda,
+                                        double Minutes = 0, int Wins = 0, int Decided = 0, int Places = 0, double DamageToPCs = 0, long DamageTaken = 0, long HPRestored = 0);
 
 internal sealed record JobSet(int Matches, IReadOnlyList<JobLine> Jobs);
 
@@ -13,7 +14,8 @@ internal sealed record JobSet(int Matches, IReadOnlyList<JobLine> Jobs);
 internal static class JobsAnswer {
     internal const int Version = 1;
 
-    private sealed record JobJson(string job, int instances, long kills, long deaths, long assists, double kda);
+    private sealed record JobJson(string job, int instances, long kills, long deaths, long assists, double kda,
+                                  double minutes, int wins, int decided, int places, double damageToPCs, long damageTaken, long hpRestored);
     private sealed record SetJson(int matches, JobJson[] jobs);
     private sealed record DutyJson(uint duty, string map, int matches, JobJson[] jobs);
     private sealed record PlaceJson(string name, int matches, JobJson[] jobs);
@@ -46,6 +48,7 @@ internal static class JobsAnswer {
     private static JobJson[] Rows(JobSet set)
         => set.Jobs.Where(line => line.Instances > 0)
             .OrderBy(line => line.Job, StringComparer.Ordinal)
-            .Select(line => new JobJson(line.Job, line.Instances, line.Kills, line.Deaths, line.Assists, line.Kda))
+            .Select(line => new JobJson(line.Job, line.Instances, line.Kills, line.Deaths, line.Assists, line.Kda,
+                Math.Round(line.Minutes, 3), line.Wins, line.Decided, line.Places, Math.Round(line.DamageToPCs), line.DamageTaken, line.HPRestored))
             .ToArray();
 }

@@ -20,7 +20,7 @@ internal class FrontlineJobList : JobStatsList<FLPlayerJobStats, FrontlineMatch>
     //internal state
     ConcurrentDictionary<Job, FLPlayerJobStats> _jobStats = [];
     ConcurrentDictionary<Job, ConcurrentDictionary<int, FLScoreboardDouble>> _jobTeamContributions = [];
-    ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
+    private protected ConcurrentDictionary<Job, TimeTally> _jobTimes = [];
 
     ConcurrentDictionary<Job, FLPlayerJobStats> _shatterJobStats = [];
     ConcurrentDictionary<Job, ConcurrentDictionary<int, FLScoreboardDouble>> _shatterTeamContributions = [];
