@@ -107,9 +107,10 @@ internal class FrontlineJobList : JobStatsList<FLPlayerJobStats, FrontlineMatch>
 
     protected override void PostRefresh(List<FrontlineMatch> matches, List<FrontlineMatch> additions, List<FrontlineMatch> removals) {
         foreach(var jobStat in _jobStats) {
+            jobStat.Value.ScoreboardTotal.CountOn();
             FrontlineStatsManager.SetScoreboardStats(jobStat.Value, _jobTeamContributions[jobStat.Key].Values.ToList(), _jobTimes[jobStat.Key].ToTimeSpan());
             FrontlineStatsManager.SetScoreboardStats(_shatterJobStats[jobStat.Key], _shatterTeamContributions[jobStat.Key].Values.ToList(), _shatterTimes[jobStat.Key].ToTimeSpan());
-            jobStat.Value.ScoreboardTotal.DamageToOther = _shatterJobStats[jobStat.Key].ScoreboardTotal.DamageToOther;
+            jobStat.Value.ScoreboardTotal.ShowOther(_shatterJobStats[jobStat.Key].ScoreboardTotal.DamageToOther);
             jobStat.Value.ScoreboardPerMatch.DamageToOther = _shatterJobStats[jobStat.Key].ScoreboardPerMatch.DamageToOther;
             jobStat.Value.ScoreboardPerMin.DamageToOther = _shatterJobStats[jobStat.Key].ScoreboardPerMin.DamageToOther;
             jobStat.Value.ScoreboardContrib.DamageToOther = _shatterJobStats[jobStat.Key].ScoreboardContrib.DamageToOther;

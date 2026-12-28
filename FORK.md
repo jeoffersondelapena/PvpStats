@@ -81,7 +81,10 @@ Upstream bugs fixed on the way: with one map chosen, a match that has no map mad
 plugin then dropped that filter and showed every map (`FrontlineStatsManager.ApplyFilter`). In Crystalline Conflict
 a player with no job, a match with no own team, or a post-match record without the player's team threw in the middle
 of a match's count, so the players before stayed counted and the rest of the match was lost
-(`CrystallineConflictJobList.ProcessMatch`, `CrystallineConflictStatsManager.AddPlayerJobStat`).
+(`CrystallineConflictJobList.ProcessMatch`, `CrystallineConflictStatsManager.AddPlayerJobStat`). Frontline's summary,
+Players tab and Jobs tab show "Damage to Other" for The Fields of Glory alone and wrote that number over the total they
+go on counting with, so from the next match on the damage done to other targets on the other maps counted as damage to
+players (`FLScoreboardTally.ShowOther`, `CountOn`).
 
 ## Limits
 

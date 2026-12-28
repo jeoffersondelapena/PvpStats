@@ -98,9 +98,10 @@ internal class FrontlineSummary : RefreshableSync<FrontlineMatch> {
     }
 
     protected override void PostRefresh(List<FrontlineMatch> matches, List<FrontlineMatch> additions, List<FrontlineMatch> removals) {
+        _localPlayerStats.ScoreboardTotal.CountOn();
         FrontlineStatsManager.SetScoreboardStats(_localPlayerStats, _localPlayerTeamContributions, _totalMatchTime);
         FrontlineStatsManager.SetScoreboardStats(_shatterLocalPlayerStats, _shatterLocalPlayerTeamContributions, _totalShatterTime);
-        _localPlayerStats.ScoreboardTotal.DamageToOther = _shatterLocalPlayerStats.ScoreboardTotal.DamageToOther;
+        _localPlayerStats.ScoreboardTotal.ShowOther(_shatterLocalPlayerStats.ScoreboardTotal.DamageToOther);
         _localPlayerStats.ScoreboardPerMatch.DamageToOther = _shatterLocalPlayerStats.ScoreboardPerMatch.DamageToOther;
         _localPlayerStats.ScoreboardPerMin.DamageToOther = _shatterLocalPlayerStats.ScoreboardPerMin.DamageToOther;
         _localPlayerStats.ScoreboardContrib.DamageToOther = _shatterLocalPlayerStats.ScoreboardContrib.DamageToOther;

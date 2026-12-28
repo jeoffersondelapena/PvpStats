@@ -10,11 +10,17 @@ public class FLScoreboardTally : ScoreboardTally {
     public TimeSpan ClaimTime;
     public long ClaimTimeTicks;
     [BsonIgnore]
-    public long DamageToPCs => DamageDealt - DamageToOther;
+    public long DamageToPCs => DamageDealt - DamageToOther - _otherElsewhere;
     public long Special1;
+    private long _otherElsewhere;
 
     public FLScoreboardTally() {
     }
+
+    // fork: the tabs show one map's damage to other targets over the total they go on counting with
+    public void ShowOther(long shown) => (_otherElsewhere, DamageToOther) = (DamageToOther - shown, shown);
+
+    public void CountOn() => (DamageToOther, _otherElsewhere) = (DamageToOther + _otherElsewhere, 0);
 
     public FLScoreboardTally(FrontlineScoreboard scoreboard) {
         Kills = scoreboard.Kills;
