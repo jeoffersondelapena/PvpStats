@@ -68,7 +68,20 @@ internal sealed class PvpJobsIpc : IDisposable {
         if(flAll.Skipped + ccAll.Skipped + rwAll.Skipped > 0) {
             Plugin.Log2.Warning($"PvpJobs: matches that could not be counted and are left out: Frontline {flAll.Skipped}, Crystalline Conflict {ccAll.Skipped}, Rival Wings {rwAll.Skipped}");
         }
-        return JobsAnswer.Of(_plugin.LoadFailed, Everyone, flAll, maps, ccAll, arenas, rwAll, wingMaps);
+        var own = frontline.Select(match => (match.LocalPlayer, match.DutyId, Place: Place(match)))
+            .Where(match => match.LocalPlayer is not null && match.Place is not null)
+            .GroupBy(match => (match.LocalPlayer!.Name, match.LocalPlayer.HomeWorld, match.DutyId))
+            .Select(group => new OwnLine(group.Key.Name, group.Key.HomeWorld, group.Key.DutyId, group.Count(), group.Count(match => match.Place == 0)));
+        return JobsAnswer.Of(_plugin.LoadFailed, Everyone, flAll, maps, ccAll, arenas, rwAll, wingMaps, own);
+    }
+
+    // 0 for the first; null for a record without the player or their team, which the plugin counts as no result either
+    private static int? Place(FrontlineMatch match) {
+        try {
+            return match.Result;
+        } catch(KeyNotFoundException) {
+            return null;
+        }
     }
 
     private static (JobSet Set, int Skipped) Count<T>(List<T> matches, ITally<T> tally) where T : PvpMatch {

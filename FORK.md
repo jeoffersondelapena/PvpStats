@@ -66,7 +66,9 @@ A call and a message (`Fork/PvpJobsIpc.cs`), for XIV Helper's "PvP job rankings"
   2026-12-29, for the other columns, the minutes played (`minutes`), wins, the instances they count in (`decided`), the
   places added up (`places`; a loss is a second place where two teams meet), damage to players, damage taken and HP
   restored. A "Per Min" column is one of these by `minutes`, "Win Rate" `wins` by `decided`, "Average Place" `places` by
-  `decided`. Fields were added only, so the version stays 1. It runs
+  `decided`. Frontline's `own` (since 2027-01-02) has each character of the player's own, by name and home world, with
+  how many matches of each map it played to the end and in how many its team came first: XIV Helper's Seal Rock page
+  reckons the matches to go by it. Fields were added only, so the version stays 1. It runs
   each tab's own counting (subclasses of `FrontlineJobList`, `CrystallineConflictJobList`, `RivalWingsJobList`) over
   the matches each window starts from, with every stat source on and no player filter, whatever the windows'
   filters. `ready` is false until the start-up ends; `loadFailed` says it threw; each mode's `skipped` counts

@@ -10,6 +10,9 @@ internal readonly record struct JobLine(string Job, int Instances, long Kills, l
 
 internal sealed record JobSet(int Matches, IReadOnlyList<JobLine> Jobs);
 
+/// <summary>One of the player's own characters on one Frontline map: the matches it played to the end, and those its team came first in.</summary>
+internal readonly record struct OwnLine(string Player, string World, uint Duty, int Matches, int First);
+
 /// <summary>Plain JSON, so a caller needs none of this plugin's types; <c>version</c> changes with a field's meaning.</summary>
 internal static class JobsAnswer {
     internal const int Version = 1;
@@ -19,7 +22,8 @@ internal static class JobsAnswer {
     private sealed record SetJson(int matches, JobJson[] jobs);
     private sealed record DutyJson(uint duty, string map, int matches, JobJson[] jobs);
     private sealed record PlaceJson(string name, int matches, JobJson[] jobs);
-    private sealed record FrontlineJson(int skipped, SetJson all, DutyJson[] maps);
+    private sealed record OwnJson(string player, string world, uint duty, int matches, int first);
+    private sealed record FrontlineJson(int skipped, SetJson all, DutyJson[] maps, OwnJson[] own);
     private sealed record PlacesJson(int skipped, SetJson all, PlaceJson[] places);
 
     internal static string NotReady() => JsonSerializer.Serialize(new { version = Version, ready = false });
@@ -27,14 +31,16 @@ internal static class JobsAnswer {
     internal static string Of(bool loadFailed, IEnumerable<string> sources,
                               (JobSet All, int Skipped) frontline, IEnumerable<(uint Duty, string Map, JobSet Set)> maps,
                               (JobSet All, int Skipped) conflict, IEnumerable<(string Name, JobSet Set)> arenas,
-                              (JobSet All, int Skipped) wings, IEnumerable<(string Name, JobSet Set)> wingMaps)
+                              (JobSet All, int Skipped) wings, IEnumerable<(string Name, JobSet Set)> wingMaps, IEnumerable<OwnLine>? own = null)
         => JsonSerializer.Serialize(new {
             version = Version,
             ready = true,
             loadFailed,
             sources = sources.ToArray(),
             frontline = new FrontlineJson(frontline.Skipped, Set(frontline.All),
-                maps.OrderBy(map => map.Duty).Select(map => new DutyJson(map.Duty, map.Map, map.Set.Matches, Rows(map.Set))).ToArray()),
+                maps.OrderBy(map => map.Duty).Select(map => new DutyJson(map.Duty, map.Map, map.Set.Matches, Rows(map.Set))).ToArray(),
+                (own ?? []).OrderBy(line => line.Player, StringComparer.Ordinal).ThenBy(line => line.World, StringComparer.Ordinal).ThenBy(line => line.Duty)
+                    .Select(line => new OwnJson(line.Player, line.World, line.Duty, line.Matches, line.First)).ToArray()),
             crystallineConflict = new PlacesJson(conflict.Skipped, Set(conflict.All), Places(arenas)),
             rivalWings = new PlacesJson(wings.Skipped, Set(wings.All), Places(wingMaps)),
         });
